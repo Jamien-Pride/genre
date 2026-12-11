@@ -81,7 +81,7 @@ source/                   the scripts and engine that produce the sphere builds
 sketches/
   renders/                pictures of every sketch made on 10 December
   canvas/                 the sketch files and the scripts that made them
-fonts/                    LT Superior (see fonts/README.md)
+fonts/                    LT Superior and Nouvelle Grotesquerie (see fonts/README.md)
 ```
 
 - **Start with `data/songs.json` and `data/genres.json`.** They are the durable part. Everything else is tied to the sphere, which was set aside on 10 December 2026.
