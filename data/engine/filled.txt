@@ -1,0 +1,112 @@
+5|hip-hop, rap, trap, west coast hip-hop, melodic rap, alternative, contemporary rap
+14|West Coast Hip-Hop, Rap
+17|alternative R&B, neo-soul, electronic
+18|R&B, Soul, psychedelic soul
+19|electronic, deep house
+20|Contemporary Rap, Alternative R&B, Neo-Soul, Contemporary Jazz
+21|Electronic, Pop Rap, UK Bass, Dub, Afro-Percussion, Grime, Garage
+22|ambient
+23|Neo-soul, contemporary jazz, R&B, and funk
+24|Indie Pop, Indie Folk, Bedroom Pop
+25|electronic, downtempo, chillwave, R&B, instrumental hip-hop
+26|Balearic beat, downtempo, ambient, neo-folk, indie electronic music
+27|hip-hop, rap, trap, west coast hip-hop, melodic rap, alternative, contemporary rap
+28|hip-hop, rap, trap, west coast hip-hop, melodic rap, alternative, contemporary rap
+29|indie rock, alt-pop, indie pop
+30|alternative pop, electropop, and indie pop
+31|psychedelic folk, krautrock, experimental rock, neo-psychedelia
+32|jazz rap, abstract hip-hop, indie hip-hop
+33|Southern hip-hop, trap, contemporary rap
+34|indie folk, dream pop music, indie pop, alternative, indie rock
+35|contemporary R&B, neo-soul, dance, electronic
+36|electronic, house, R&B, Afro-Latino
+37|house, electronic, deep house, jazz house
+38|New Age, Classical
+39|Southern hip-hop, alternative R&B, soul
+40|singer-songwriter, indie folk, bedroom pop, indie pop, dream pop
+41|classic soul, soul, R&B, and funk, disco, pop soul
+42|hip-hop, trap, melodic rap, psychedelic rap, contemporary R&B, alternative R&B
+43|hip-hop, trap, melodic rap, psychedelic rap, contemporary R&B, alternative R&B
+44|Dance, Electronic, deep house, dream pop
+45|pop, blue-eyed soul
+46|R&B/soul, electronic, instrumental hip-hop
+47|R&B/soul, bedroom pop, alt-pop
+48|electronic, nu-jazz, French house, New French House, R&B, soul
+49|contemporary r&b, alternative r&b
+50|alternative R&B, indie, ambient synth, electronic
+51|contemporary hip-hop
+52|synthpop, soft rock, afrobeat, funk, R&B/Soul, Dance, Electronic, Rock
+53|folk, country, outlaw country, rock
+54|Hip-Hop, Rap, UK R&B, UK Rap, Soul/Gospel R&B
+55|alternative R&B, electronic/dance, indie/pop, retro soul
+56|indie folk, alt-pop, folk-pop, and alternative/pop rock
+57|soft rock, pop/rock, art pop, folk
+58|R&B, R&B/Soul, dub, reggae, alternative R&B/indie
+59|R&B, neo-soul, soul, downtempo, psychedelic soul
+60|R&B/Soul, Alternative R&B
+61|R&B/soul, alternative R&B
+62|R&B/Soul, soul, funk
+63|R&B/Soul, Neo-Soul
+64|Holiday Jazz
+65|West Coast Hip-Hop, Rap
+66|West Coast Hip-Hop, Rap
+67|West Coast Hip-Hop, Rap
+68|West Coast Hip-Hop, Rap
+69|indie pop, electronic folk, trip-hop
+70|pop, alternative pop, alternative rock, indie pop, dream pop
+71|R&B, alternative R&B, soul, neo-soul, funk, jazz fusion
+72|R&B, alternative R&B, synth-pop
+73|alternative r&b, contemporary R&B, synth-pop, '80s-inspired funk/soul
+74|nu jazz, jazz fusion, alternative R&B/soul
+75|electronica, indie electronic, deep house, downtempo, indie/psychedelic
+76|R&B/Soul
+77|R&B, Afrobeats, TrapHouseJazz
+78|alternative rock, psychedelic rock, psychedelic pop, indie pop
+79|pop, 1980s soft-rock
+80|R&B, soul, Philly soul, neo-soul), alternative R&B, pop
+81|classical, soundtrack
+82|alternative, bedroom pop, indie pop, electro-pop, dream pop, indie electronic
+83|R&B, R&B/Soul
+84|soul/funk, deep soul, Southern soul, R&B
+85|indie, indie rock, post-punk, ambient contemporary jazz, house/dance
+86|electronic, downtempo, psychedelic rock
+87|contemporary r&b, alternative R&B
+88|pop, soft rock, alternative rock, downtempo, psychedelic pop
+89|R&B/Soul, contemporary R&B
+90|hip-hop/rap, trap, Southern rap, southern hip-hop, contemporary rap
+91|hip-hop/rap, West Coast rap, west coast hip-hop, contemporary rap
+92|alternative R&B, neo-soul, alternative hip-hop
+93|R&B, hip-hop, soul, experimental sounds
+94|R&B, hip-hop, soul, experimental sounds
+95|R&B, hip-hop, soul, experimental sounds
+96|funk, soul, pop, alternative R&B, bedroom pop
+97|Alternative R&B
+98|Psychedelic Soul, Funk, Psychedelic Pop
+99|[DO NOT INCLUDE]
+100|Smooth Jazz, Quiet Storm, Soul
+101|Smooth Jazz, Quiet Storm, Soul
+102|Alternative Hip-Hop, Rap
+103|Indie Folk, Singer-Songwriter
+104|Indie Folk, Singer-Songwriter
+105|Indie Folk, Singer-Songwriter
+106|Indie Folk, Singer-Songwriter
+107|R&B, hip-hop, jazz, pop
+108|Electronic, Neo-Soul, Alt Pop
+109|Electronic, Neo-Soul, Alt Pop
+110|Southern Hip-Hop, Rap, Trap
+111|R&B/Soul
+112|funk, new wave, indie/alternative rock, pop
+113|psychedelic rock
+114|Southern hip-hop, melodic trap, southern rap
+115|hip-hop/rap
+116|alternative, rock, neo-psychedelia, soft rock funk, sophisti-pop
+117|Mandé music, psychedelic rock, Afro-funk
+118|R&B/Soul, alternative R&B, neo-soul, atmospheric pop
+119|contemporary R&B, alternative R&B, pop
+120|indie pop, dream pop, alternative dance, dance-punk revival, nu-disco
+121|R&B/soul, contemporary R&B
+122|Contemporary R&B, Hip-Hop, Trap Soul, Pop Rap
+123|Funk, Nu-Funk, Synth Funk, Contemporary R&B/Soul
+124|indie rock, jangle pop
+125|Alternative R&B, Neo-Soul
+126|indie pop, indie electronic, alternative/indie, synth pop

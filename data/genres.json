@@ -1,0 +1,1643 @@
+[
+ {
+  "main_genre": "R&B",
+  "songs": 175,
+  "subgenres": [
+   {
+    "name": "afro r&b",
+    "songs": 66,
+    "shared_in_from": "Afropop"
+   },
+   {
+    "name": "alternative r&b",
+    "songs": 52,
+    "shared_in_from": null
+   },
+   {
+    "name": "r&b",
+    "songs": 42,
+    "shared_in_from": null
+   },
+   {
+    "name": "uk r&b",
+    "songs": 22,
+    "shared_in_from": null
+   },
+   {
+    "name": "contemporary r&b",
+    "songs": 12,
+    "shared_in_from": null
+   },
+   {
+    "name": "new jack swing",
+    "songs": 5,
+    "shared_in_from": null
+   },
+   {
+    "name": "indie r&b",
+    "songs": 5,
+    "shared_in_from": null
+   },
+   {
+    "name": "dark r&b",
+    "songs": 4,
+    "shared_in_from": null
+   },
+   {
+    "name": "french r&b",
+    "songs": 2,
+    "shared_in_from": null
+   },
+   {
+    "name": "trap soul",
+    "songs": 2,
+    "shared_in_from": "Soul & Funk"
+   },
+   {
+    "name": "chill r&b",
+    "songs": 1,
+    "shared_in_from": null
+   }
+  ]
+ },
+ {
+  "main_genre": "Soul & Funk",
+  "songs": 165,
+  "subgenres": [
+   {
+    "name": "afro soul",
+    "songs": 61,
+    "shared_in_from": "Afropop"
+   },
+   {
+    "name": "soul",
+    "songs": 38,
+    "shared_in_from": null
+   },
+   {
+    "name": "neo soul",
+    "songs": 32,
+    "shared_in_from": null
+   },
+   {
+    "name": "funk",
+    "songs": 15,
+    "shared_in_from": null
+   },
+   {
+    "name": "quiet storm",
+    "songs": 15,
+    "shared_in_from": null
+   },
+   {
+    "name": "classic soul",
+    "songs": 12,
+    "shared_in_from": null
+   },
+   {
+    "name": "jazz funk",
+    "songs": 8,
+    "shared_in_from": "Jazz"
+   },
+   {
+    "name": "soul jazz",
+    "songs": 7,
+    "shared_in_from": "Jazz"
+   },
+   {
+    "name": "post-disco",
+    "songs": 4,
+    "shared_in_from": null
+   },
+   {
+    "name": "disco",
+    "songs": 4,
+    "shared_in_from": null
+   },
+   {
+    "name": "motown",
+    "songs": 3,
+    "shared_in_from": null
+   },
+   {
+    "name": "soul blues",
+    "songs": 3,
+    "shared_in_from": null
+   },
+   {
+    "name": "psychedelic soul",
+    "songs": 3,
+    "shared_in_from": null
+   },
+   {
+    "name": "nu disco",
+    "songs": 3,
+    "shared_in_from": "Electronic"
+   },
+   {
+    "name": "northern soul",
+    "songs": 2,
+    "shared_in_from": null
+   },
+   {
+    "name": "philly soul",
+    "songs": 2,
+    "shared_in_from": null
+   },
+   {
+    "name": "trap soul",
+    "songs": 2,
+    "shared_in_from": null
+   },
+   {
+    "name": "retro soul",
+    "songs": 2,
+    "shared_in_from": null
+   },
+   {
+    "name": "funky house",
+    "songs": 2,
+    "shared_in_from": "Electronic"
+   },
+   {
+    "name": "alternative soul",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "cloud soul",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "martian funk",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "indie soul",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "pop soul",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "blue-eyed soul",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "gospel",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "deep soul",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "southern soul",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "nu-funk",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "synth funk",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "g-funk",
+    "songs": 1,
+    "shared_in_from": "Hip-Hop"
+   },
+   {
+    "name": "italo disco",
+    "songs": 1,
+    "shared_in_from": "Electronic"
+   },
+   {
+    "name": "disco house",
+    "songs": 1,
+    "shared_in_from": "Electronic"
+   },
+   {
+    "name": "afro-funk",
+    "songs": 1,
+    "shared_in_from": "Afropop"
+   }
+  ]
+ },
+ {
+  "main_genre": "Electronic",
+  "songs": 139,
+  "subgenres": [
+   {
+    "name": "gqom",
+    "songs": 54,
+    "shared_in_from": "Amapiano"
+   },
+   {
+    "name": "afro tech",
+    "songs": 37,
+    "shared_in_from": null
+   },
+   {
+    "name": "jazz house",
+    "songs": 25,
+    "shared_in_from": null
+   },
+   {
+    "name": "afro house",
+    "songs": 19,
+    "shared_in_from": null
+   },
+   {
+    "name": "electronic",
+    "songs": 19,
+    "shared_in_from": null
+   },
+   {
+    "name": "deep house",
+    "songs": 14,
+    "shared_in_from": null
+   },
+   {
+    "name": "downtempo",
+    "songs": 11,
+    "shared_in_from": "Ambient"
+   },
+   {
+    "name": "bacardi",
+    "songs": 10,
+    "shared_in_from": "Amapiano"
+   },
+   {
+    "name": "dance",
+    "songs": 6,
+    "shared_in_from": null
+   },
+   {
+    "name": "house",
+    "songs": 6,
+    "shared_in_from": null
+   },
+   {
+    "name": "organic house",
+    "songs": 5,
+    "shared_in_from": null
+   },
+   {
+    "name": "stutter house",
+    "songs": 5,
+    "shared_in_from": null
+   },
+   {
+    "name": "uk garage",
+    "songs": 5,
+    "shared_in_from": null
+   },
+   {
+    "name": "uk funky",
+    "songs": 5,
+    "shared_in_from": null
+   },
+   {
+    "name": "melodic house",
+    "songs": 4,
+    "shared_in_from": null
+   },
+   {
+    "name": "latin house",
+    "songs": 4,
+    "shared_in_from": null
+   },
+   {
+    "name": "trip hop",
+    "songs": 4,
+    "shared_in_from": null
+   },
+   {
+    "name": "indie electronic",
+    "songs": 4,
+    "shared_in_from": null
+   },
+   {
+    "name": "nu disco",
+    "songs": 3,
+    "shared_in_from": null
+   },
+   {
+    "name": "lo-fi house",
+    "songs": 3,
+    "shared_in_from": null
+   },
+   {
+    "name": "edm",
+    "songs": 2,
+    "shared_in_from": null
+   },
+   {
+    "name": "electronica",
+    "songs": 2,
+    "shared_in_from": null
+   },
+   {
+    "name": "chillwave",
+    "songs": 2,
+    "shared_in_from": null
+   },
+   {
+    "name": "funky house",
+    "songs": 2,
+    "shared_in_from": null
+   },
+   {
+    "name": "electropop",
+    "songs": 2,
+    "shared_in_from": "Pop"
+   },
+   {
+    "name": "melodic techno",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "italo disco",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "indie dance",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "dub techno",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "jersey club",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "dubstep",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "electro",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "italo dance",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "eurodance",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "liquid funk",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "tribal house",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "disco house",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "techengue",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "bassline",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "uk bass",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "balearic beat",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "french house",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "alternative dance",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "idm",
+    "songs": 1,
+    "shared_in_from": "Ambient"
+   },
+   {
+    "name": "electronic folk",
+    "songs": 1,
+    "shared_in_from": "Rock"
+   },
+   {
+    "name": "traphousejazz",
+    "songs": 1,
+    "shared_in_from": "Jazz"
+   },
+   {
+    "name": "dance-punk",
+    "songs": 1,
+    "shared_in_from": "Rock"
+   }
+  ]
+ },
+ {
+  "main_genre": "Jazz",
+  "songs": 136,
+  "subgenres": [
+   {
+    "name": "jazz",
+    "songs": 40,
+    "shared_in_from": null
+   },
+   {
+    "name": "ambient jazz",
+    "songs": 39,
+    "shared_in_from": null
+   },
+   {
+    "name": "nu jazz",
+    "songs": 28,
+    "shared_in_from": null
+   },
+   {
+    "name": "jazz house",
+    "songs": 25,
+    "shared_in_from": "Electronic"
+   },
+   {
+    "name": "experimental jazz",
+    "songs": 24,
+    "shared_in_from": null
+   },
+   {
+    "name": "hard bop",
+    "songs": 23,
+    "shared_in_from": null
+   },
+   {
+    "name": "free jazz",
+    "songs": 21,
+    "shared_in_from": null
+   },
+   {
+    "name": "indie jazz",
+    "songs": 19,
+    "shared_in_from": null
+   },
+   {
+    "name": "cool jazz",
+    "songs": 18,
+    "shared_in_from": null
+   },
+   {
+    "name": "jazz ballads",
+    "songs": 17,
+    "shared_in_from": null
+   },
+   {
+    "name": "jazz rap",
+    "songs": 14,
+    "shared_in_from": "Hip-Hop"
+   },
+   {
+    "name": "jazz fusion",
+    "songs": 10,
+    "shared_in_from": null
+   },
+   {
+    "name": "bebop",
+    "songs": 9,
+    "shared_in_from": null
+   },
+   {
+    "name": "jazz funk",
+    "songs": 8,
+    "shared_in_from": null
+   },
+   {
+    "name": "vocal jazz",
+    "songs": 8,
+    "shared_in_from": null
+   },
+   {
+    "name": "soul jazz",
+    "songs": 7,
+    "shared_in_from": null
+   },
+   {
+    "name": "latin jazz",
+    "songs": 6,
+    "shared_in_from": null
+   },
+   {
+    "name": "avant-garde",
+    "songs": 5,
+    "shared_in_from": null
+   },
+   {
+    "name": "afro-cuban jazz",
+    "songs": 5,
+    "shared_in_from": null
+   },
+   {
+    "name": "bossa nova",
+    "songs": 4,
+    "shared_in_from": null
+   },
+   {
+    "name": "jazz beats",
+    "songs": 4,
+    "shared_in_from": "Hip-Hop"
+   },
+   {
+    "name": "jazz pop",
+    "songs": 3,
+    "shared_in_from": null
+   },
+   {
+    "name": "lounge",
+    "songs": 3,
+    "shared_in_from": null
+   },
+   {
+    "name": "smooth jazz",
+    "songs": 3,
+    "shared_in_from": null
+   },
+   {
+    "name": "adult standards",
+    "songs": 3,
+    "shared_in_from": null
+   },
+   {
+    "name": "contemporary jazz",
+    "songs": 3,
+    "shared_in_from": null
+   },
+   {
+    "name": "acid jazz",
+    "songs": 2,
+    "shared_in_from": null
+   },
+   {
+    "name": "brazilian jazz",
+    "songs": 2,
+    "shared_in_from": null
+   },
+   {
+    "name": "holiday jazz",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "traphousejazz",
+    "songs": 1,
+    "shared_in_from": null
+   }
+  ]
+ },
+ {
+  "main_genre": "Afropop",
+  "songs": 133,
+  "subgenres": [
+   {
+    "name": "afrobeats",
+    "songs": 70,
+    "shared_in_from": null
+   },
+   {
+    "name": "afro r&b",
+    "songs": 66,
+    "shared_in_from": null
+   },
+   {
+    "name": "afropop",
+    "songs": 66,
+    "shared_in_from": null
+   },
+   {
+    "name": "afro soul",
+    "songs": 61,
+    "shared_in_from": null
+   },
+   {
+    "name": "afrobeat",
+    "songs": 58,
+    "shared_in_from": null
+   },
+   {
+    "name": "afropiano",
+    "songs": 57,
+    "shared_in_from": "Amapiano"
+   },
+   {
+    "name": "alté",
+    "songs": 51,
+    "shared_in_from": null
+   },
+   {
+    "name": "afroswing",
+    "songs": 40,
+    "shared_in_from": null
+   },
+   {
+    "name": "afro tech",
+    "songs": 37,
+    "shared_in_from": "Electronic"
+   },
+   {
+    "name": "afro adura",
+    "songs": 23,
+    "shared_in_from": null
+   },
+   {
+    "name": "afro house",
+    "songs": 19,
+    "shared_in_from": "Electronic"
+   },
+   {
+    "name": "nigerian drill",
+    "songs": 9,
+    "shared_in_from": "Hip-Hop"
+   },
+   {
+    "name": "azonto",
+    "songs": 8,
+    "shared_in_from": null
+   },
+   {
+    "name": "hiplife",
+    "songs": 3,
+    "shared_in_from": null
+   },
+   {
+    "name": "fújì",
+    "songs": 3,
+    "shared_in_from": null
+   },
+   {
+    "name": "traditional nigerian apala",
+    "songs": 3,
+    "shared_in_from": null
+   },
+   {
+    "name": "highlife",
+    "songs": 2,
+    "shared_in_from": null
+   },
+   {
+    "name": "bongo flava",
+    "songs": 2,
+    "shared_in_from": null
+   },
+   {
+    "name": "latin afrobeats",
+    "songs": 2,
+    "shared_in_from": null
+   },
+   {
+    "name": "bongo piano",
+    "songs": 2,
+    "shared_in_from": "Amapiano"
+   },
+   {
+    "name": "coupé décalé",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "gengetone",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "ndombolo",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "rumba congolaise",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "afro-percussion",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "mandé",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "afro-funk",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "maskandi",
+    "songs": 1,
+    "shared_in_from": "Amapiano"
+   }
+  ]
+ },
+ {
+  "main_genre": "Hip-Hop",
+  "songs": 101,
+  "subgenres": [
+   {
+    "name": "rap",
+    "songs": 21,
+    "shared_in_from": null
+   },
+   {
+    "name": "hip-hop",
+    "songs": 17,
+    "shared_in_from": null
+   },
+   {
+    "name": "west coast hip-hop",
+    "songs": 15,
+    "shared_in_from": null
+   },
+   {
+    "name": "jazz rap",
+    "songs": 14,
+    "shared_in_from": null
+   },
+   {
+    "name": "southern hip hop",
+    "songs": 14,
+    "shared_in_from": null
+   },
+   {
+    "name": "east coast hip hop",
+    "songs": 10,
+    "shared_in_from": null
+   },
+   {
+    "name": "trap",
+    "songs": 10,
+    "shared_in_from": null
+   },
+   {
+    "name": "nigerian drill",
+    "songs": 9,
+    "shared_in_from": null
+   },
+   {
+    "name": "lo-fi beats",
+    "songs": 8,
+    "shared_in_from": null
+   },
+   {
+    "name": "alternative hip-hop",
+    "songs": 8,
+    "shared_in_from": null
+   },
+   {
+    "name": "contemporary rap",
+    "songs": 8,
+    "shared_in_from": null
+   },
+   {
+    "name": "boom-bap",
+    "songs": 7,
+    "shared_in_from": null
+   },
+   {
+    "name": "melodic rap",
+    "songs": 7,
+    "shared_in_from": null
+   },
+   {
+    "name": "lo-fi",
+    "songs": 5,
+    "shared_in_from": null
+   },
+   {
+    "name": "jazz beats",
+    "songs": 4,
+    "shared_in_from": null
+   },
+   {
+    "name": "lo-fi hip hop",
+    "songs": 4,
+    "shared_in_from": null
+   },
+   {
+    "name": "experimental hip hop",
+    "songs": 4,
+    "shared_in_from": null
+   },
+   {
+    "name": "crunk",
+    "songs": 4,
+    "shared_in_from": null
+   },
+   {
+    "name": "old school hip hop",
+    "songs": 4,
+    "shared_in_from": null
+   },
+   {
+    "name": "instrumental hip-hop",
+    "songs": 3,
+    "shared_in_from": null
+   },
+   {
+    "name": "pop rap",
+    "songs": 2,
+    "shared_in_from": null
+   },
+   {
+    "name": "rap ivoire",
+    "songs": 2,
+    "shared_in_from": null
+   },
+   {
+    "name": "uk hip-hop",
+    "songs": 2,
+    "shared_in_from": null
+   },
+   {
+    "name": "grime",
+    "songs": 2,
+    "shared_in_from": null
+   },
+   {
+    "name": "psychedelic rap",
+    "songs": 2,
+    "shared_in_from": null
+   },
+   {
+    "name": "trap soul",
+    "songs": 2,
+    "shared_in_from": "Soul & Funk"
+   },
+   {
+    "name": "g-funk",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "left-field rap",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "plunderphonics",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "hyphy",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "sexy drill",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "underground hip hop",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "hardcore hip hop",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "uk drill",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "drill",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "uk grime",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "abstract hip-hop",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "indie hip-hop",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "melodic trap",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "traphousejazz",
+    "songs": 1,
+    "shared_in_from": "Jazz"
+   }
+  ]
+ },
+ {
+  "main_genre": "Amapiano",
+  "songs": 92,
+  "subgenres": [
+   {
+    "name": "amapiano",
+    "songs": 73,
+    "shared_in_from": null
+   },
+   {
+    "name": "afropiano",
+    "songs": 57,
+    "shared_in_from": null
+   },
+   {
+    "name": "private school piano",
+    "songs": 55,
+    "shared_in_from": null
+   },
+   {
+    "name": "3 step",
+    "songs": 54,
+    "shared_in_from": null
+   },
+   {
+    "name": "gqom",
+    "songs": 54,
+    "shared_in_from": null
+   },
+   {
+    "name": "bacardi",
+    "songs": 10,
+    "shared_in_from": null
+   },
+   {
+    "name": "bongo piano",
+    "songs": 2,
+    "shared_in_from": null
+   },
+   {
+    "name": "maskandi",
+    "songs": 1,
+    "shared_in_from": null
+   }
+  ]
+ },
+ {
+  "main_genre": "Pop",
+  "songs": 71,
+  "subgenres": [
+   {
+    "name": "dream pop",
+    "songs": 16,
+    "shared_in_from": null
+   },
+   {
+    "name": "indie pop",
+    "songs": 13,
+    "shared_in_from": null
+   },
+   {
+    "name": "bedroom pop",
+    "songs": 12,
+    "shared_in_from": null
+   },
+   {
+    "name": "pop",
+    "songs": 12,
+    "shared_in_from": null
+   },
+   {
+    "name": "indie",
+    "songs": 9,
+    "shared_in_from": null
+   },
+   {
+    "name": "alternative",
+    "songs": 8,
+    "shared_in_from": null
+   },
+   {
+    "name": "alternative pop",
+    "songs": 7,
+    "shared_in_from": null
+   },
+   {
+    "name": "synth-pop",
+    "songs": 4,
+    "shared_in_from": null
+   },
+   {
+    "name": "art pop",
+    "songs": 3,
+    "shared_in_from": null
+   },
+   {
+    "name": "jazz pop",
+    "songs": 3,
+    "shared_in_from": "Jazz"
+   },
+   {
+    "name": "psychedelic pop",
+    "songs": 3,
+    "shared_in_from": "Rock"
+   },
+   {
+    "name": "k-pop",
+    "songs": 2,
+    "shared_in_from": null
+   },
+   {
+    "name": "electropop",
+    "songs": 2,
+    "shared_in_from": null
+   },
+   {
+    "name": "pop rap",
+    "songs": 2,
+    "shared_in_from": "Hip-Hop"
+   },
+   {
+    "name": "norwegian pop",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "baroque pop",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "bubblegum pop",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "telugu pop",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "tamil pop",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "sophisti-pop",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "atmospheric pop",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "jangle pop",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "pop soul",
+    "songs": 1,
+    "shared_in_from": "Soul & Funk"
+   },
+   {
+    "name": "folk-pop",
+    "songs": 1,
+    "shared_in_from": "Rock"
+   },
+   {
+    "name": "pop rock",
+    "songs": 1,
+    "shared_in_from": "Rock"
+   }
+  ]
+ },
+ {
+  "main_genre": "Ambient",
+  "songs": 62,
+  "subgenres": [
+   {
+    "name": "ambient jazz",
+    "songs": 39,
+    "shared_in_from": "Jazz"
+   },
+   {
+    "name": "ambient",
+    "songs": 25,
+    "shared_in_from": null
+   },
+   {
+    "name": "downtempo",
+    "songs": 11,
+    "shared_in_from": null
+   },
+   {
+    "name": "drone",
+    "songs": 3,
+    "shared_in_from": null
+   },
+   {
+    "name": "japanese classical",
+    "songs": 3,
+    "shared_in_from": null
+   },
+   {
+    "name": "new age",
+    "songs": 2,
+    "shared_in_from": null
+   },
+   {
+    "name": "classical",
+    "songs": 2,
+    "shared_in_from": null
+   },
+   {
+    "name": "dark ambient",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "idm",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "minimalism",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "neoclassical",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "contemporary classical",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "space music",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "ambient synth",
+    "songs": 1,
+    "shared_in_from": null
+   }
+  ]
+ },
+ {
+  "main_genre": "Rock",
+  "songs": 54,
+  "subgenres": [
+   {
+    "name": "neo-psychedelia",
+    "songs": 8,
+    "shared_in_from": null
+   },
+   {
+    "name": "soft rock",
+    "songs": 8,
+    "shared_in_from": null
+   },
+   {
+    "name": "indie folk",
+    "songs": 8,
+    "shared_in_from": null
+   },
+   {
+    "name": "singer-songwriter",
+    "songs": 7,
+    "shared_in_from": null
+   },
+   {
+    "name": "psychedelic rock",
+    "songs": 6,
+    "shared_in_from": null
+   },
+   {
+    "name": "classic rock",
+    "songs": 5,
+    "shared_in_from": null
+   },
+   {
+    "name": "alternative rock",
+    "songs": 5,
+    "shared_in_from": null
+   },
+   {
+    "name": "rock",
+    "songs": 5,
+    "shared_in_from": null
+   },
+   {
+    "name": "folk",
+    "songs": 4,
+    "shared_in_from": null
+   },
+   {
+    "name": "folk rock",
+    "songs": 4,
+    "shared_in_from": null
+   },
+   {
+    "name": "indie rock",
+    "songs": 4,
+    "shared_in_from": null
+   },
+   {
+    "name": "garage rock",
+    "songs": 3,
+    "shared_in_from": null
+   },
+   {
+    "name": "psychedelic pop",
+    "songs": 3,
+    "shared_in_from": null
+   },
+   {
+    "name": "space rock",
+    "songs": 2,
+    "shared_in_from": null
+   },
+   {
+    "name": "shoegaze",
+    "songs": 2,
+    "shared_in_from": null
+   },
+   {
+    "name": "stoner rock",
+    "songs": 2,
+    "shared_in_from": null
+   },
+   {
+    "name": "metal",
+    "songs": 2,
+    "shared_in_from": null
+   },
+   {
+    "name": "heavy metal",
+    "songs": 2,
+    "shared_in_from": null
+   },
+   {
+    "name": "blues rock",
+    "songs": 2,
+    "shared_in_from": null
+   },
+   {
+    "name": "yacht rock",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "progressive rock",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "slowcore",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "roots rock",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "stoner metal",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "acid rock",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "sludge metal",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "surf rock",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "groove metal",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "thrash metal",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "doom metal",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "hard rock",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "britpop",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "neo-folk",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "psychedelic folk",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "krautrock",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "experimental rock",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "country",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "outlaw country",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "folk-pop",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "pop rock",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "electronic folk",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "psychedelic",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "post-punk",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "new wave",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "dance-punk",
+    "songs": 1,
+    "shared_in_from": null
+   }
+  ]
+ },
+ {
+  "main_genre": "Other",
+  "songs": 28,
+  "subgenres": [
+   {
+    "name": "experimental",
+    "songs": 4,
+    "shared_in_from": null
+   },
+   {
+    "name": "blues",
+    "songs": 4,
+    "shared_in_from": null
+   },
+   {
+    "name": "reggae",
+    "songs": 3,
+    "shared_in_from": null
+   },
+   {
+    "name": "dub",
+    "songs": 3,
+    "shared_in_from": null
+   },
+   {
+    "name": "son cubano",
+    "songs": 3,
+    "shared_in_from": null
+   },
+   {
+    "name": "new mpb",
+    "songs": 2,
+    "shared_in_from": null
+   },
+   {
+    "name": "salsa",
+    "songs": 2,
+    "shared_in_from": null
+   },
+   {
+    "name": "roots reggae",
+    "songs": 2,
+    "shared_in_from": null
+   },
+   {
+    "name": "cha cha cha",
+    "songs": 2,
+    "shared_in_from": null
+   },
+   {
+    "name": "latin indie",
+    "songs": 2,
+    "shared_in_from": null
+   },
+   {
+    "name": "latin alternative",
+    "songs": 2,
+    "shared_in_from": null
+   },
+   {
+    "name": "reggaeton",
+    "songs": 2,
+    "shared_in_from": null
+   },
+   {
+    "name": "axé",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "merengue",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "dancehall",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "soca",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "riddim",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "rocksteady",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "timba",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "mambo",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "lovers rock",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "ragga",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "latin",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "bolero",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "forró",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "forró tradicional",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "tollywood",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "kollywood",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "christmas",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "samba",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "mpb",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "afro-latino",
+    "songs": 1,
+    "shared_in_from": null
+   },
+   {
+    "name": "soundtrack",
+    "songs": 1,
+    "shared_in_from": null
+   }
+  ]
+ }
+]

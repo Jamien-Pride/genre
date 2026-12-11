@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GENRE</title>
+<meta name="claude:search" content="GENRE: one listener's 99 most-played songs as a sphere of three nested shells. Songs sit on the outside, each next to songs it shares subgenres with; the 90 subgenres sit on a middle shell and the 8 genres at the core, each shell drawn with curved lines on its surface. A bar across the top lists the genres and their subgenres; picking one lights its songs, draws its lines straight from shell to shell and lists the songs in a side panel. Each song's card opens it in Spotify, Apple Music or Tidal. Drag to turn, scroll or pinch to come closer, and names appear a layer at a time as you do. A music map, network globe or interactive art piece.">
+<style>
+/* Layout: the sphere fills the stage; a square-cornered genre bar is fixed to the top; the wordmark sits bottom left and two zoom buttons bottom right; the song list is a panel on the right (a bottom sheet on phones). */
+:root{color-scheme:light;--bg:#BBBEC6;--ink:#1C1A17;--pop:#B5EF9D;--muted:#4A4B4E;--line:#9B9DA4;--row:#AEB1BA;--ink2:#34312c;--bw:1.5px;
+--sans:"LT Superior",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+/* chosen in the type tester: both menus and the sphere in LT Superior, Semibold, tracking -2% */
+--mw:600;--mwl:500;--mwh:700;--mt:-.02em;--pw:600;--pt:-.02em}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.35;-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit;border-radius:0}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.app{height:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr);overflow:hidden}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+<style>
+.stage{grid-column:1;grid-row:1;position:relative;min-height:0;min-width:0;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+canvas.grabbing{cursor:grabbing}
+canvas.point{cursor:pointer}
+.mark{font-family:"Nouvelle Grotesquerie",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;position:absolute;left:20px;bottom:14px;margin:0;font-size:calc(clamp(2.25rem,6vw,4.5rem) * var(--gs,1.05));font-weight:400;white-space:nowrap;letter-spacing:-0.005em;line-height:.74;pointer-events:none;user-select:none;z-index:1}
+.ctl{position:absolute;right:20px;bottom:16px;display:flex;z-index:1}
+.ctl button{height:32px;min-width:36px;padding:0 11px;margin-left:calc(var(--bw) * -1);background:var(--bg);border:var(--bw) solid var(--ink);font-size:.8125rem;font-weight:var(--mw,600);cursor:pointer}
+.ctl button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+@media (hover:hover){.ctl button:hover{background:var(--ink);color:var(--bg)}}
+.nav{font-family:var(--top,var(--sans));position:absolute;left:20px;top:0;right:20px;z-index:2;pointer-events:none}
+.bar{display:flex;width:max-content;max-width:100%;height:42px;overflow:hidden;padding-right:var(--bw);pointer-events:auto}
+.mains{display:flex;flex-wrap:wrap;height:42px;overflow:hidden;min-width:0}   /* families that do not fit wrap out of sight; All still lists them */
+.cell,.sub{flex:none;display:inline-flex;align-items:center;margin-right:calc(var(--bw) * -1);background:transparent;color:var(--ink);border:0;box-shadow:inset 0 0 0 var(--bw) var(--ink);font-weight:var(--mw,600);letter-spacing:var(--mt,.05em);text-transform:uppercase;cursor:pointer;white-space:nowrap}
+.cell{height:calc(42px + var(--bw));margin-top:calc(var(--bw) * -1);padding:var(--bw) 15px 0;font-size:.8125rem}   /* pushed up by one line width so the top edge is hidden: the bar hangs from the top of the screen */
+.sub{height:32px;padding:0 11px;margin-bottom:calc(var(--bw) * -1);font-size:.75rem}
+.cell:hover,.sub:hover,.opt:hover{background:rgba(28,26,23,.1)}
+.cell[data-on],.cell[data-on]:hover,.cell[aria-expanded="true"],.sub[data-on],.sub[data-on]:hover,.opt[data-on],.opt[data-on]:hover{background:var(--ink);color:var(--bg)}
+.cell:focus-visible,.sub:focus-visible,.opt:focus-visible{outline:2px solid var(--ink);outline-offset:-5px}
+.cell[data-on]:focus-visible,.sub[data-on]:focus-visible,.opt[data-on]:focus-visible{outline-color:var(--bg)}
+.subs{display:flex;flex-wrap:wrap;width:max-content;max-width:100%;margin-top:calc(var(--bw) * -1);padding:0 var(--bw) var(--bw) 0;pointer-events:auto}   /* every subgenre shows; the row wraps onto more lines when the stage is narrow */
+/* a family's subgenres unfold one box after another, each from its top edge down, and fold back in reverse: driven from the script so they keep step with the side menu and the sphere */
+.drop{position:absolute;top:calc(42px - var(--bw));left:0;right:0;max-height:calc(100vh - 62px);overflow-y:auto;background:var(--bg);box-shadow:inset 0 0 0 var(--bw) var(--ink);pointer-events:auto}
+#all-btn,#all-btn[aria-expanded="true"]{background:var(--pop);color:var(--ink);margin-left:calc(var(--bw) * -1)}   /* overlaps the last family's edge, so that line is single like the others */
+#all-btn:hover{background:#a4e08a}
+#all-btn:focus-visible{outline-color:var(--ink)}
+.drop .cols{columns:190px;column-gap:0;padding:4px 0 6px}
+.drop .fam{break-inside:avoid;padding-bottom:10px}
+.opt{display:block;width:100%;padding:7px 15px 7px 27px;background:transparent;color:var(--ink);border:0;text-align:left;font-weight:var(--mwl,500);font-size:.8125rem;letter-spacing:var(--mt,.05em);text-transform:uppercase;cursor:pointer;white-space:nowrap}
+.opt.head{font-weight:var(--mwh,700);padding:10px 15px}
+</style>
+<div class="stage" id="stage">
+<canvas id="c" role="img" aria-label="A sphere of three nested shells: 99 songs outside, 90 subgenres in the middle, 8 genres at the core. Use the genre bar to list the songs."></canvas>
+<h1 class="mark" id="mark">GENRE</h1>
+<div class="ctl"><button type="button" id="out" aria-label="Zoom out">&minus;</button><button type="button" id="in" aria-label="Zoom in">+</button></div>
+<nav class="nav" id="nav" aria-label="Genres">
+<div class="bar"><div class="mains" id="mains"></div><button class="cell" id="all-btn" type="button" aria-expanded="false">All</button></div>
+<div class="subs" id="subs" role="group" aria-label="Subgenres" hidden></div>
+<div class="drop" id="drop" hidden></div>
+</nav>
+
+</div>
+
+<style>
+.panel *{letter-spacing:var(--pt,0em)}   /* on every element, so the tracking scales with each text size */
+.panel{grid-column:2;grid-row:1;width:min(380px,40vw);border-left:1px solid var(--ink);display:flex;flex-direction:column;min-height:0;background:var(--bg)}
+.ph{display:flex;align-items:flex-start;gap:12px;padding:16px 16px 14px 20px}
+.ph h2{margin:0;font-size:1.125rem;font-weight:var(--pw,600);letter-spacing:calc(-0.01em + var(--pt,0em));text-wrap:balance}
+.ph p{margin:2px 0 0;font-size:.8125rem;color:var(--muted)}
+.ph p:empty{display:none}
+.ph div{flex:1;min-width:0;padding-top:4px}
+.close{flex:none;width:34px;height:34px;display:grid;place-items:center;background:transparent;border:0;cursor:pointer}
+.close:hover{background:var(--ink);color:var(--bg)}
+.close:focus-visible,.tag:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.pb{flex:1;min-height:0;overflow-y:auto;padding:0 20px 24px}
+.card{margin:16px 0 4px;padding:14px;border:1px solid var(--ink);display:flex;flex-direction:column;gap:4px}
+.card .ctitle{font-size:1.0625rem;font-weight:var(--pw,600);overflow-wrap:anywhere}
+.card .cartist{color:var(--muted);overflow-wrap:anywhere}
+.card .acts{margin-top:10px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.card .svc{display:flex;flex-wrap:wrap;align-items:center;gap:22px;margin-top:8px}
+.card .svc a{display:grid;place-items:center;color:var(--ink);text-decoration:none;transition:transform .18s cubic-bezier(.3,.7,.3,1)}
+.card .svc a:hover,.card .svc a:focus-visible{transform:scale(1.16)}   /* comes forward a touch, ready to be picked */
+/* the services' own marks, from files the artist supplied with only their background boxes removed; drawn in the page's ink */
+.ico{display:block;height:var(--h,22px);aspect-ratio:var(--ar,1);background:currentColor;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
+.ico-spotify{--m:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAANCUlEQVR42u2da4xdVRXHf+feaWdKaQtFaYsMAy2PFtuqURSUh0ZMQEGoxJLUVGMqGB/RipKoX4zEyAeN0RCeBk3AgmiChg9GE4GARFBqW6S00CqlQB8DtpaZdjrt3HuOH/badLnZ53XvOfcxc09y0vb2vPZae6/Hfz12QHuPipx1IHL+bwhYAiwFFgOnAwuAk4CZwHS5FyAEjgKHgH3AHuAl4HlgM7AV2Ok8PwCqcm/YLgIEbXpnRQiuB34acCFwCfA+4ExgdkHvHAH+BawHHgOeAF52JkIg3xMxSQ874/SxEFgLPAqMyeD1GQI1Oetyhp7r9PX2Onuf7/oxeeda+QZ9VNs0MVtG+D7gk8DvRGRowtSAiQyEzntaxkzIO/T/HZJvuUq+bVIxQhP+OOCLwCaHABMJM7WsM1TM1r9vkm+cGTOGrpz1fcB1wAtqoPU2ED2NGXX12wvA9WpFdNVq0DPmcuBpR8TUO4DocWfdEVHrZQxdsRr0rD8FuKeLCJ/GiHtkTB27Girq758GdqmBdBPhfYyw378bWBkz5o4QOQPArY5yjSbJqcdyq4y1I0RSn7Lnn+xScdOIWHpS+Q997Sb+RbI8J9usT1sNe2TsbWGCfeGngMNq5kdT5LRjPSw0aCkT7ItWKzu+PoWIH3nGvLpVTNDEnwxWTpFWUulMsA9e4YBe0RQ/NUi4oiwmWHPrQyL3esT3M2FcaFSoiVpRAZK9U1jmZ9UJeyV4VIizZuGFfuDvU9DaadQ6elpo1jRsYWXZbVPIzi/KT7i9WX1QVbZ+j/iNMeGaNH0QpMj9twHPyp8dBUB1+GFj3f8Blsmf5An+W46t68n9pvXBurxWkb3w0hKIHypQa8Jz1jxBeDfInnRv0bHkophwaVYm2JSRacAzTTDAJXQ7wo81hzlhGxnwT6FpxRX7fZ7ZXwM+DywXImZZOprwQYL5dRCTOLUXeBV4A5MwdQQYBv4r19XF4QvVdw2obzkBmC+DGsLkDw2KrjoJmJvw3dZet8QISo6V1EUPfBa4W2he8ynhQAVWnhNnIkpRvJbo7mAngBcxGWnPAlswiVG7hQFHSoRLZgtzhoCzgHPlPEt+T2JIpSSFHMhEe6dMLHwJYHY1XJdR9ITOUtsE3AJci8lqq2Zw8Pqcs5rx9N2XNpNnA++WmXg7sEFB6XpMEyV4+paW1yX5BoEs6eeUDE8j/iHgezLD4pagJVIrlnyg9Jj7bt9xBrAK+AXw75gIWFgQTBGKJJjmo4HlyCcyYD2WOSOYXE73OVWfsqEzsjYqiinuMQBcDPxIRGdUcFaHvf8K3yqw4uIhtQzTvLwb5Z7+LnbQKmrS6GMa8FFZGfsKYsSE0PYh1yTVaOeYR777RM84Jpu5Mom8Y62X9DEf+DomzT1qIhAVqjDmkKa9feHaDJiPfchrwJwGUtzjZLRPCVc811dT7itK9AXqmXpVXMux7I+oAR1hafsNLYbsDH4sg/WjuXhqygpwZW61TbO5WcYEnlWx0kkyDnNaQ4/bFWA/ahDYJoooSvlY65x9TczOfsVZXXxRjxnMyZhKl3nCxPniOM2R3+2kmIGpgrF+xZhyzF4D9gOjwCvA6/LbLgG+DidYZYFDsLxK3N47DfgycJOYuFEGJttrxoGzgVfsDasENMri+dqPPgB8WNxs3zFdXrJM7O+lwCJMjuWskmb+EWHEq+L4bRHZvQVTshTG4F55K2Oq6p73Ag/LmLKY2ZbGnwHusz/emRPzty/fL7pjEXA8cA6wBrhfCJBmliWBcUmn774kMXBEmHA/8BXgPTKDXaLmiWAFsvq1/qzl0AN3aStoQwOx3tAZ4K6YD6i1EK30oa1xRNkG/ByTyTDX489kse6sDjxVedVhRn9gg33HaeJURQ0QJ/QMcKKkMqOiSpR8q3wY+BVwpegevSoqGYoc54joy0JD+/8jQnsua5D47kPDBhkYZsD73ThBWABz42rGtgPf5/+L9+IYYVfAoCjWrHS011wO8M0WRL3CEvH5WgFBGV+Z0kGBj9/lEU3WIrI64IacNLTXfSsQOfiFHNh/Vgg2zFBRckSsqRFR6JHECEaEoNYBmi3LPBB5bf89kGJtaNM4yPnt1vavAfcCPxTDwj3OB/6YwwrSltDdAfBnwT3CJmGFSD3Y/YjXZWlvxVSvbxf7fZ/Y7eMxfkOcCTgggZcTZfmfISbvOYL7D3omU17c3411jIrf84AEjmYBVwPfEQswysnkCvBIIPDzuU0ywH35DuAp4C+YQrftMtOzVO0HzkyKHKcpzV7vF4YsB84DPii+yCzPZMnCDF/Q6bBMgiBm/FnptRWVbhg2Id+tzLwZuMCxJFyXXsMDjcQIND6UFfc/RczNO2QyNIL7+1DiiQbpFqo0RkYLsH5GgPfHBGNaHRtwMajAs0IuAn7iCcJM5LBiijAiRlHmUzMZYDc5sYGgQ6FmVy8ch2lR8KBDh1ZlUYyDafMSNSl+zlfiIOsMraZAyvqMg6IbQTrjcP8lwI/FYGhWxOSZwIUw4IIYBrjioFLyLO/LKfYCj5O1QOLcwx67vXAGWGi0v8FB12TANwPflefU1OBqnntmilI8VVzx08WuH5JnDci/+1XswfoFhzF9ft4QM/ZlwaD2YBIEmoGfrVKvKUbcIODdjIL9pDf9oEAUwfFNmJ/WLLsC04PHnWFnC2R7vsDSCyUWUFQZT01wmJcE8VwP/EP8jYMekC2tQ1agEtTA5PLcLDhRWPAqPhiIKTSvAVvWtWmPCsT6J/FePyLxgiUxxPYRwpcoFnkY7s5a37FbmPEo8IgTtwhU1lqUkRG3SgCmiJVgaTaMOGLNlh2FGfGaWonNmDQmFHqu2Qj8ANMOjRyIpzVlB5weGFEB9NqCQBFFPXTCQTTbCUnHNWWyrQa+Kis/CyN02k4RStnS+uGKwAbkDMklWSHVNjphceamZogF0G7B5K3+VDCkuoIcgpSSLQoQQQA7KqKsWnn4REdSXUBcjYArzrJ6x6h3vx2T87NR9NfZanbayTRdfpsr3n5UoCJ+vqiATNZIVNkxh7zROBffsXjWibw1weC3BfoEbwZkArHFNwtaGBUgMsIMS/l1sb6GxYbfJbb9fmsZxBwnYtJYZokfMQi8Q2z2WTG4OxlEoYt47sSkJe4U2Hu1mNBFmKGWxqPAMrs012MyBZp9gXv/AUydwLNybhWds1sITkFFECeLQ7dUxMR5mG67/TmZEVfvQIE+gH3ORm2R3VlAKapdVlsxibsXC2HIkBybtUbAvTaJIIswtQDrVD8jjcHUc6TM1EsoYb1Lf+yqJuWblbkbYtoNV0tMXQ88BR/ucQKm3vkBB35vR3cvS+NV+gMHc+S1JD30ao7l2ifpgKQE3biV0BezAuICOnGp50PAtzF5Qa1mhM6tHXTT0x9vsioyEj3i4u4uoYMSC+LiypV88YDjMMWIm1rYaPAtybl9KuH0QYkUNeKQ1WXwHxDlMl39HsYgovPEojlFLLHjxbKxwOAMwZR0xaRFQw8IGroTkwc67AnqW0bUnWRhix+NAb/EJGR9DhNcX9gCHwhMr+o3s6MtA4bEMRhoMMiMoJJXYrqFaPFm9wFYJtbJaZiS0ukFDGpUGLEZ09HlbwK8HUxJwg3U3gWI7rpRxFO1hPb+OjN6sXxzpZESpTQxdBT4A/AbWd5jORK24rLhJnIm5L4K/Frs9/kp7end/P8VlNOQKrZEKW+RXiOoaN1DuLAkb9t97n4xRS9zzFYfI2zG9CMlRMISi/T0B2zJUKaaFYVsFxqqcSP9+waS29PbdgJ3FqyUU8tUGynU7pbTl/e5DfiSmvGuGNpacGs2S8vr0wq1AzHPXmxyFXRLV/SNSiRY0O1nBRPfzv4dQtvERDTLmTWTvE+Qy4i/ijm6rQRk2L5nTZaYQlHtarqJEWFCR9zS29W0umFTJ3e3KrNJx8ca7ZrVa1nWPPHvSyJ+r2kfpTftWy4BKPLu2Gc5dk2vbWV5bSvJ2Lj19h4TchP/jiIyKXqti9vcurjXvDs/1jNcZPNuX/v68V77+sT29ReWtcNSbwOHZDQ2asV+Mr0tTNq4hUkcE3qb+Jj0l7bspNTbxuqYrd/Xzo3c9kzRjdwu7pTd9KbaVoZPdcJWhr7NPG+bApt53tZJm3n6tnZdybFczN52tvQ2dC4iYnZvp2/onLSl+fou39L8492ypXncauiTbIBtJXUmLytr4nqlYDt+1mdZDTMxOTmbPAqu1cyIq6B8JiVviG5uiq1N16swCaqHEmKzZdQS++rUxoDfyzf1JWTOMdkYAaaKZS2mmn0sYaZm7Zbo68Lou35M3mmbztIuwgdt3EghcmKkQwJ3X4KpnToTf7VNI8cIpjnT05jc/Ccw2ck4dWN5Wxh3JQN8vR58PRuGOJbWvhjTB24Bpl53JiaLraKC3UdFpO0XmGAHJt1+MybVcGfMikxr3lHq8T8AQ2Wfc0NxzQAAAABJRU5ErkJggg==);--ar:96/96;--h:28px}
+.ico-apple{--m:url(data:image/png;base64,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);--ar:71/96;--h:26px}
+.ico-tidal{--m:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJAAAABgCAYAAADy1PuhAAADuklEQVR42u2dSW7bQBBFi46ukPskuZQRwOmWtUninRPfVoKUhZoOQZCiKbK7qprvA4SH1WOj6lNDDSJ5tEs//4rIn97/PKhlfRWRN/jLqemABhG5pCt0bqJxwv9UEX90wv8O/5zAT+m6pP9Zz4SWLQ7wH+AvE/n7BHzsZMBxIIga484Jv0Lkd4Pn3LmB88hNWOMPzvmjN/4p5+lf1jJhKnM98Xs8/0nn6V/WMmHKebzwuzv/uZFvLRPmOo9lfo/nPzvyrWXCXOexyu/u/JdGvnYmLHUeS/wez39x5GtnwtS7FS/87s5/7cgvnQnwKzvR2pFfOhPgV+LPHfm5MwF+ZSfKHfm5MwF+Jf7Skb92JsCv7ESlI3/tTIBfiV878pdmAvzKTqQd+UszAX4lfmuRPzcT4FfkbwxG/txMgF+HvxkqQ7UU+R/JBMuZO8Z/qIh/0bfSFjLBcube4j84548iIp/k2nrzKNfiaw9dBw+J9Wv6/Uu6GfjL8n8Tkc+7FFVe1WYr/Hr8IvK/h8idhTp+BHvn/3GrRsb6i7g48CI0wF+Mf99/Eb0zngnnkcOHX5e/yVXqWSJzm4ylqvBPO0+To9i8dObCb+xLVWuZcJw5HAB+I2Udaxef585ca5lcE/9dhWVWCpriCgVZAX690lbNksq4YklogF+nuF6rqDtmKEoP8Ou195RsK4kZ22IC/DoNhqUa22KBxrwAv16Lc87W2liwNTjArzNkIVdzf3Q+XGHPcAi98SKR8S6b419twFFkwNQm+VcZsRYZcbd5/ruHPEaGbMJ/75jfyJhf+O8dNB4Z1A3/XCey7DwfyeSjw1UNXvkHncjTso+xZTHP8Otkwm8R+eV4XVLwkrkj/D9F5CUnf65DOcm1Ae0x/d02o3lTIz7Vnv935+cvD+nyFDBDj2B3jwCn5+9et94EeHyUIWMfQxycOhFi3xny6DxuvgpA7NtCFTsPToSq2neGnDoPToTzuN53hipxHpwI5/HVmIfqdB6cCOexPZwAbcN5cCKcBydCFezbQtt2HpwI58GJcB5/+8KQseDxtO8MiW7RuIjeOOI1nIiid8XgaeTad2bdecac6KWzg8t1BnvWhVxCSxMg8AhDaw4U4EU0Mj3RnbfxFX+QGPggEdXiRDgPToTz4ESUcyBnToTz4EQ4D6po3xaq24lwHpwI50Eb2LeF6nIinAcnYrwL2vC+LeTLiXAeVOe+LcS+LVSxE+E8aJYTtW1Cp3T1p9QjNOlETw73nSFjTvQqIm84z7j+AWrcvQU57n84AAAAAElFTkSuQmCC);--ar:144/96;--h:20px}
+.card a.open:hover{background:var(--ink);color:var(--bg)}
+.card .svc a:focus-visible{outline:2px solid var(--ink);outline-offset:5px}
+.card .chg:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.card .now{display:inline-flex;gap:8px;align-items:baseline;font-size:.8125rem;color:var(--muted)}
+.card .chg{padding:0;background:none;border:0;color:var(--muted);font-size:.8125rem;text-decoration:underline;cursor:pointer}
+.card .chg:hover{color:var(--ink)}
+.card a.open{display:inline-flex;gap:6px;align-items:center;padding:7px 12px;background:var(--pop);color:var(--ink);border:1px solid var(--ink);text-decoration:none;font-weight:var(--pw,600);font-size:.875rem}
+.card a.open:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.card .lbl{margin-top:14px;font-size:.75rem;font-weight:var(--pw,600);letter-spacing:calc(.05em + var(--pt,0em));text-transform:uppercase;color:var(--muted)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tag{background:transparent;border:1px solid var(--ink);padding:4px 9px;cursor:pointer;font-size:.8125rem}
+.tag:hover{background:var(--row)}
+.tag[data-slot="0"]{background:var(--pop)}
+.tag[data-slot="1"]{background:var(--ink);color:var(--bg)}
+.sec{display:flex;align-items:center;gap:8px;margin:20px 0 2px;padding:5px 8px;background:var(--ink);color:var(--bg);border:1px solid var(--ink);font-size:.75rem;font-weight:var(--pw,600);letter-spacing:calc(.05em + var(--pt,0em));text-transform:uppercase}
+.sec[data-slot="1"]{background:var(--ink);color:var(--bg)}
+.rows{list-style:none;margin:0;padding:0}
+.rows li{display:flex;align-items:stretch;border-bottom:1px solid var(--ink)}
+.rows li:last-child{border-bottom:0}
+.rows li:hover,.rows li.on{background:var(--row)}
+.rows .pick{flex:1;min-width:0;display:flex;align-items:baseline;gap:12px;padding:10px 6px;background:transparent;border:0;text-align:left;cursor:pointer}
+.rows .pick:focus-visible,.rows .go:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.rows .n{flex:none;width:2ch;color:var(--ink);font-size:.75rem;font-variant-numeric:tabular-nums}
+.rows .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.rows .title{font-weight:var(--pw,600);overflow-wrap:anywhere}
+.rows .artist{color:var(--muted);font-size:.8125rem;overflow-wrap:anywhere}
+.rows .go{flex:none;display:flex;align-items:center;padding:0 10px;color:var(--muted);text-decoration:none;font-size:.8125rem;white-space:nowrap}
+.rows .go:hover{color:var(--ink);text-decoration:underline}
+/* Fonts shipped beside the page in fonts/: LT Superior for the menus and the sphere, Nouvelle Grotesquerie for the wordmark */
+@font-face{font-family:"LT Superior";font-weight:400;font-style:normal;font-display:swap;src:url(fonts/lt-superior-400.otf) format("opentype")}
+@font-face{font-family:"LT Superior";font-weight:500;font-style:normal;font-display:swap;src:url(fonts/lt-superior-500.otf) format("opentype")}
+@font-face{font-family:"LT Superior";font-weight:600;font-style:normal;font-display:swap;src:url(fonts/lt-superior-600.otf) format("opentype")}
+@font-face{font-family:"LT Superior";font-weight:700;font-style:normal;font-display:swap;src:url(fonts/lt-superior-700.otf) format("opentype")}
+@font-face{font-family:"Nouvelle Grotesquerie";font-weight:400;font-style:normal;font-display:swap;src:url(fonts/nouvelle-grotesquerie-400.woff2) format("woff2")}
+@media (max-width:760px){
+.app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+.nav{left:0;right:0}
+.panel{grid-column:1;grid-row:2;width:auto;max-height:48vh;border-left:0;border-top:1px solid var(--ink)}
+.ph{padding:12px 12px 10px 16px}.pb{padding:0 16px 20px}
+.mark{left:16px;bottom:10px}.ctl{right:12px;bottom:calc(10px + (var(--gs,1.05) - 0.5) * 80px)}
+.subs{flex-wrap:nowrap;width:auto;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x}.subs::-webkit-scrollbar{display:none}   /* on a phone the subgenres are one line you swipe sideways, not several stacked rows */
+}
+</style>
+<aside class="panel" id="panel" aria-label="Highlighted songs" hidden>
+<div class="ph"><div><h2 id="ph-title"></h2><p id="ph-sub"></p></div><button class="close" id="close" type="button" aria-label="Close"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1l10 10M11 1L1 11" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button></div>
+<div class="pb" id="pb"></div>
+</aside>
+
+</div>
+<script>
+(() => {
+const DATA = {"songs":[{"t":"Sun","a":"GODTET","id":"158096978","g":[15,16],"p":[0.261,0.7879,-0.5578]},{"t":"Giant Steps - 2020 Remaster","a":"John Coltrane","id":"154620411","g":[26,25,24,39,51,40],"p":[0.3458,0.101,-0.9328]},{"t":"Na So","a":"Shallipopi","id":"456879467","g":[1,5,9,3,2,13],"p":[0.3443,-0.9091,-0.2346]},{"t":"Greeting To Saud (Brother McCoy Tyner)","a":"Pharoah Sanders","id":"35731424","g":[24,15,26,16,25],"p":[0.0047,0.2626,-0.9649]},{"t":"Easy Now","a":"Joe Armon-Jones, Maxwell Owin","id":"382947320","g":[27,28,35,17],"p":[-0.5192,0.5859,-0.6222]},{"t":"Please, wake up.","a":"Carlos Niño & Friends, Jamael Dean","id":"175665269","g":[15,16,22,52,27,50],"p":[-0.2439,0.8485,-0.4697]},{"t":"Say My Name","a":"Tay Iwar","id":"512652055","g":[6,0,1,4,5,11,2],"p":[-0.5636,-0.404,0.7205]},{"t":"3AM IN KAAPSTAD","a":"Juls, Xivo","id":"490741930","g":[6,1,11,5,2,0,4],"p":[0.8151,-0.0202,0.579]},{"t":"Summer in the Ends - Juls Zikomo Remix","a":"Juls, Zikomo, Jaz Karis","id":"236635705","g":[6,1,11,5,2,0,4,14],"p":[0.5577,-0.1818,0.8099]},{"t":"In my heart","a":"PRESSPLAY SMG, Yunos","id":"341528188","g":[6,0,1],"p":[0.5699,0.6667,0.4803]},{"t":"FANTASTIC FANTASTIC ANGEL","a":"ELWD","id":"370457062","g":[17],"p":[-0.8332,0.4848,-0.2658]},{"t":"Janice STFU","a":"Drake","id":"524851240","g":[60],"p":[0.8038,0.4646,-0.3714]},{"t":"When The Money Comes","a":"Binta","id":"478745099","g":[14],"p":[0.8097,0.404,0.4256]},{"t":"Amalights (feat. Muc sa)","a":"Vico da sporo, Muc sa","id":"507901613","g":[7,3,8,4,10],"p":[-0.4534,-0.8889,-0.0655]},{"t":"Sueños Soleados - Melodiesinfonie Remix","a":"John Beltran, Melodiesinfonie","id":"461349276","g":[17,49,22,32,30,28],"p":[-0.3065,0.4242,-0.8521]},{"t":"WAITING","a":"SPINALL, taves, JayO","id":"456529803","g":[1,5,2,9,6,11,0,4,14],"p":[0.1591,0.3434,0.9256]},{"t":"Days","a":"Wademix, Ema Onigah","id":"455488437","g":[4,1,6,0,5,13,20],"p":[0.0363,-0.0808,0.9961]},{"t":"SAILOR (with Oxlade)","a":"KOJO BLAK, Oxlade","id":"499909966","g":[1,29,5,0,2,6,11,4],"p":[0.3597,-0.6061,0.7094]},{"t":"PERFECT","a":"Juls, KOJO BLAK, Minz","id":"503819991","g":[6,1,11,5,2,0,4,29,61,13],"p":[0.6083,-0.7071,0.3605]},{"t":"Blue Moon (feat. Howard & Mhaw Keys)","a":"Kelvin Momo, Lawd Weezy, Howard, Mhaw Keys","id":"287644011","g":[7,3,8,10,12],"p":[-0.7297,-0.6263,-0.2746]},{"t":"LIVING","a":"SPINALL, Murumba Pitch, Tony Duardo","id":"456529809","g":[1,5,2,9,6,11,0,3,7,8,10,12],"p":[0.3137,-0.8687,0.3834]},{"t":"IKEBE 3000","a":"Blaqbonez, Asake","id":"561545441","g":[6,1,5,20,9,2,13,11,0,3],"p":[0.708,-0.6465,-0.2842]},{"t":"WARM","a":"Bandros","id":"331903564","g":[7,3,8,10],"p":[-0.467,-0.7879,-0.4014]},{"t":"Abaphantsi","a":"Wav Gardn, Ovuyonke","id":"478721191","g":[19,4,0,2],"p":[-0.3458,0.4444,0.8264]},{"t":"Show Me","a":"Ema Onigah","id":"393704071","g":[6,13,4,5,1,0,20],"p":[0.6518,0.2424,0.7186]},{"t":"on me","a":"ImDaniel","id":"418612305","g":[78,79],"p":[0.0274,0.9495,-0.3126]},{"t":"The One","a":"Gaba Cannal, Afrotraction","id":"218874459","g":[7,3,8,10,4,2,0],"p":[-0.2994,-0.2424,0.9228]},{"t":"Ekhaya","a":"Murumba Pitch, Kabza De Small","id":"253741664","g":[3,7,8,10,9,12],"p":[-0.6717,-0.7273,0.1408]},{"t":"Bitter Honey","a":"Richard Saunders","id":"568554856","g":[67,21,68],"p":[0.3873,-0.7475,-0.5397]},{"t":"PUSH PULL","a":"808Charmer, 808INK","id":"363320224","g":[80,81,74],"p":[0.218,-0.5859,-0.7805]},{"t":"Space 1","a":"Nala Sinephro","id":"195672005","g":[15,22,16,27],"p":[-0.0934,0.6869,-0.7208]},{"t":"Midnite Oil (Sparkzzz)","a":"Joe Armon-Jones, Maxwell Owin","id":"382947321","g":[27,28,35,17],"p":[-0.7482,0.3232,-0.5794]},{"t":"lemon chocolate","a":"Lee-rené","id":"497669215","g":[19],"p":[-0.688,0.5455,0.4787]},{"t":"state of mind","a":"Meron T, Sey G","id":"453387577","g":[31],"p":[0.6703,0.7273,-0.1474]},{"t":"CAPOIERA RIDDIM","a":"Juls, Ezra Skys","id":"490741929","g":[6,1,11,5,2,0,4],"p":[0.6546,-0.4444,0.6115]},{"t":"Blowfish","a":"Tar Blanche","id":"415022591","g":[17],"p":[-0.902,0.0606,-0.4275]},{"t":"Awolowo","a":"Fido","id":"384044861","g":[1,5,13,9,2,0],"p":[0.3758,0.0808,0.9232]},{"t":"Show Me The Way","a":"Papa Wemba, Juls","id":"543603277","g":[62,57,41,2,6,1,11,5,0,4],"p":[0.1918,0.7677,0.6115]},{"t":"Apala Groove","a":"DJ Tunez, Terry Apala","id":"559773523","g":[1,5,2,9,6,3,11,0,37,47,13,20],"p":[0.235,-0.3434,0.9093]},{"t":"Satin","a":"Devin Donnell","id":"442723846","g":[86],"p":[0.2247,0.9293,0.2931]},{"t":"Something Special","a":"Vico da sporo, Zelule zn","id":"480666041","g":[7,3,8,4,10],"p":[-0.8831,0.1212,0.4532]},{"t":"Metric Rules","a":"SPINALL","id":"507592395","g":[1,5,2,9,6,11,0],"p":[-0.5055,0.0202,0.8626]},{"t":"Povoada - Remix","a":"Maz, Antdot, Dawn Patrol, Sued Nunes","id":"422274577","g":[18,33,12,34,53,36,58],"p":[-0.9544,-0.202,-0.2196]},{"t":"Only You (feat. Xolani N)","a":"Vico da sporo, Xolani N","id":"468688462","g":[7,3,8,4,10],"p":[-0.1533,-0.9495,-0.2738]},{"t":"Dream I","a":"Bartosz Kruczyński","id":"361808454","g":[22,44],"p":[-0.5748,0.7475,-0.3331]},{"t":"Overflow (feat. HouseXcape)","a":"Kelvin Momo, HouseXcape","id":"287644008","g":[7,3,8,10],"p":[-0.9915,-0.0404,0.1236]},{"t":"Fool Me (feat. Nanette & Baby S.O.N & Jay Sax)","a":"Kelvin Momo, Baby S.O.N, Jay Sax, Nanette","id":"309988375","g":[7,3,8,10,9,0],"p":[-0.1293,-0.9899,0.0582]},{"t":"Sonini (feat. Lufu)","a":"Vico da sporo, Lufu","id":"489082279","g":[7,3,8,4,10],"p":[0.4291,0.5051,0.7489]},{"t":"PROMISE","a":"DAMEDAME*","id":"435897201","g":[14],"p":[0.9548,0.0404,-0.2944]},{"t":"retire (final)","a":"Alvedon","id":"315607924","g":[22,82,79],"p":[-0.4102,0.9091,-0.0726]},{"t":"Fall for you","a":"PRESSPLAY SMG, Swayvee, Yarden","id":"341528185","g":[6,0,1,20,4,5,2],"p":[-0.0838,-0.5051,0.859]},{"t":"Chemistry","a":"Qui","id":"481062806","g":[70],"p":[0.1364,-0.1616,-0.9774]},{"t":"Terrified","a":"Juls, Ami Faku","id":"397483218","g":[6,1,11,5,2,0,4,3,7,8,12,10,9,18],"p":[-0.0846,-0.9293,0.3595]},{"t":"TABOO","a":"Isaiah Falls","id":"577919872","g":[14,21],"p":[0.9108,-0.3838,-0.152]},{"t":"WHO ARE YOU ANYWAY? (feat. Leon Thomas)","a":"Rory, Leon Thomas","id":"414377001","g":[21,59],"p":[0.8483,-0.2222,-0.4806]},{"t":"The Smooth Kind","a":"Larry June","id":"482835887","g":[72],"p":[-0.4004,-0.2626,-0.8779]},{"t":"WANT YOU","a":"SPINALL, JayO, DESTIN CONRAD","id":"439964003","g":[1,5,2,9,6,11,0,14,21],"p":[0.8239,-0.5455,0.154]},{"t":"Fade To Black","a":"Pearly Drops, Night Tapes","id":"510679247","g":[43],"p":[0.1418,0.9899,0.0]},{"t":"Sweeta","a":"MAUIMØON, La Soülchyld, Joshua Baraka, mau from nowhere","id":"212894090","g":[6,0,4,1,2,5,48,9],"p":[-0.176,0.1818,0.9675]},{"t":"Bring Another Bass","a":"Chronical Deep","id":"423867369","g":[12,23,8,7,18,3],"p":[-0.8855,-0.4646,-0.0086]},{"t":"Umoya Wami (feat. Mthunzi) - Remix","a":"Artwork Sounds, CocoSA, Zain SA, Mthunzi","id":"331429153","g":[7,8,23,12,3,10,4,2],"p":[-0.7001,-0.5657,0.4358]},{"t":"Ina Iyeza","a":"Zain SA","id":"150772062","g":[10,3,7],"p":[0.0296,-0.8485,-0.5284]},{"t":"CARMEN","a":"Airmow, Reiyo The Giant","id":"286056635","g":[23],"p":[-0.9708,0.2222,-0.09]},{"t":"Lost In You","a":"Dayo Bello","id":"454339212","g":[14],"p":[0.9497,0.303,-0.0787]},{"t":"Cannock Chase","a":"Labi Siffre","id":"39547884","g":[69],"p":[0.647,-0.0606,-0.7601]},{"t":"Kura","a":"Maz, BAKKA (BR), Berimbouse","id":"512671766","g":[18,33,12,56,34,65],"p":[-0.5111,-0.5253,-0.6803]},{"t":"A Horse with No Name","a":"America, George Martin","id":"3041661","g":[66,63,45],"p":[0.3865,0.8889,-0.2459]},{"t":"Your Own Universe","a":"Down to Mars","id":"276373900","g":[88,59,89],"p":[0.7801,0.202,-0.5921]},{"t":"Zandile","a":"Dusse wavy","id":"478056699","g":[4,19,0,2],"p":[-0.4067,0.7071,0.5785]},{"t":"Vibe 33","a":"Marques Murrey","id":"277491716","g":[32,87],"p":[-0.21,0.0,-0.9777]},{"t":"Che Che (feat. Asake)","a":"Young Jonn, Asake","id":"440066832","g":[1,5,9,2,13,0,3,11],"p":[-0.0367,0.6061,0.7946]},{"t":"Mindfulness","a":"C Y G N","id":"144998895","g":[32,55,30,54],"p":[-0.5256,0.1616,-0.8352]},{"t":"House Money","a":"Baby Keem","id":"500612902","g":[71,72,73],"p":[-0.0704,-0.4242,-0.9028]},{"t":"WICKED","a":"SuperJazzClub","id":"274565653","g":[6,4],"p":[0.9547,0.1414,0.2617]},{"t":"Jaiye","a":"Cupidon, Lil Manna","id":"269522278","g":[18,74,75,3],"p":[-0.2107,-0.6869,-0.6956]},{"t":"Under A Familiar Sun","a":"The Vernon Spring","id":"404965446","g":[15],"p":[0.5526,0.6263,-0.5499]},{"t":"6WA","a":"BigXthaPlug, Ro$ama, MurdaGang PB, Yung Hood","id":"497909877","g":[64],"p":[0.4443,-0.3232,-0.8355]},{"t":"The Creator Has A Master Plan","a":"Pharoah Sanders","id":"35654968","g":[24,15,26,16,25],"p":[0.1868,0.5253,-0.8302]},{"t":"Sighs of The Soul","a":"LaDeepsoulz","id":"418666865","g":[7,3],"p":[-0.7811,-0.3636,-0.5076]},{"t":"Nyuka Nayo","a":"DeBryan, Kabza De Small, Gaba Cannal","id":"517535741","g":[7,3,8,10,9,12],"p":[-0.8929,0.3838,0.2354]},{"t":"Astral Traveling","a":"Pharoah Sanders","id":"35655554","g":[24,15,26,16,25],"p":[0.5038,0.3636,-0.7835]},{"t":"Muntuwam","a":"Juls, Nkosazana Daughter","id":"390487988","g":[6,1,11,5,2,0,4,3,8,7,10,9,12],"p":[0.232,-0.9697,0.0765]},{"t":"One Chance","a":"Vico da sporo, Juakeem","id":"507801103","g":[7,3,8,4,10,13],"p":[-0.7632,-0.1414,0.6306]},{"t":"tell me what you want","a":"Sasha Keable","id":"488408975","g":[14],"p":[0.5263,0.8283,0.1922]},{"t":"UNDER CITY","a":"RHYTHM & FORM","id":"507050346","g":[17,18],"p":[-0.6983,-0.101,-0.7086]},{"t":"NIGHT OFF","a":"Isaiah Falls, Sasha Keable","id":"404679236","g":[14],"p":[0.9913,-0.1212,0.0507]},{"t":"KEROSENE","a":"SPINALL, Young Jonn","id":"448226587","g":[1,5,2,9,6,11,0,13],"p":[0.5888,-0.8081,-0.0186]},{"t":"When You're Around","a":"Lusanda, noxz","id":"382592119","g":[8,0,19,7,12],"p":[-0.6514,0.2828,0.7041]},{"t":"Last Day of Summer","a":"Deville, LaBlue","id":"312398850","g":[19,46],"p":[-0.1286,0.8687,0.4784]},{"t":"Make Way For The Sun","a":"O & The Mo","id":"378043005","g":[76,43,77],"p":[-0.1801,0.9697,0.165]},{"t":"At Least She's Beautiful","a":"rjtheweirdo","id":"506262609","g":[21],"p":[0.6506,-0.4848,-0.5845]},{"t":"Fall Back","a":"Lithe","id":"452868049","g":[42],"p":[-0.7623,0.6465,0.0315]},{"t":"Rotten","a":"Kenny Beats","id":"242192501","g":[83,84,85],"p":[-0.5445,0.8081,0.2248]},{"t":"Last Bus to Obalende","a":"SPINALL","id":"507592393","g":[1,5,2,9,6,11,0],"p":[0.0762,-0.7677,0.6363]},{"t":"Awukhuzeki","a":"DJ Stokie, Zee_nhle, Omit ST, Sobzeen","id":"286331042","g":[3,7,8,10,9,12],"p":[-0.8983,-0.303,0.3182]},{"t":"Avenue B","a":"Venna","id":"190904792","g":[14,31],"p":[0.8173,0.5657,0.11]},{"t":"Kwelizayo","a":"Russell Zuma, Kabza De Small, Da Muziqal Chef, George Lesley","id":"243686440","g":[7,3,23,8,10,9,12],"p":[-0.401,-0.8283,0.3913]},{"t":"Sax Ke Sax (feat. Lihle Bliss)","a":"Kabza De Small, DJ Maphorisa","id":"287259818","g":[3,7,8,10,9,12,38,1],"p":[-0.3225,-0.6667,0.672]},{"t":"Sugarcane","a":"Oladapo","id":"545767354","g":[6,0,1,4,11,5,2],"p":[0.883,-0.2828,0.3746]}],"tags":["afro r&b","afrobeats","afropop","amapiano","afro soul","afrobeat","alté","private school piano","3 step","afropiano","gqom","afroswing","afro tech","afro adura","uk r&b","ambient jazz","experimental jazz","jazz house","afro house","neo soul","nigerian drill","alternative r&b","ambient","deep house","free jazz","hard bop","jazz","nu jazz","indie jazz","hiplife","jazz beats","jazz rap","lo-fi beats","melodic house","organic house","soul jazz","axé","azonto","bacardi","bebop","cool jazz","coupé décalé","dark r&b","dream pop","drone","folk rock","french r&b","fújì","gengetone","idm","japanese classical","jazz ballads","jazz pop","latin house","lo-fi","lo-fi hip hop","melodic techno","ndombolo","new mpb","r&b","rap","rap ivoire","rumba congolaise","soft rock","southern hip hop","stutter house","yacht rock","cloud soul","alternative soul","folk","contemporary r&b","pop rap","west coast hip-hop","hip-hop","electronic","dance","indie pop","neo-psychedelia","alternative hip-hop","downtempo","uk hip-hop","left-field rap","dark ambient","instrumental hip-hop","g-funk","indie","chill r&b","boom-bap","martian funk","funk"],"tp":[[0.3504,-0.1104,0.9301],[0.3391,-0.3637,0.8676],[0.1364,-0.6039,0.7853],[-0.4741,-0.8551,0.2098],[-0.0236,-0.2798,0.9598],[0.3376,-0.5474,0.7658],[0.653,-0.2765,0.7051],[-0.6537,-0.7015,0.2839],[-0.6396,-0.6074,0.4711],[-0.0216,-0.7241,0.6893],[-0.4954,-0.7688,0.4043],[0.4891,-0.6021,0.631],[-0.7667,-0.6303,0.1218],[0.5124,-0.4273,0.7449],[0.9493,0.1587,0.2713],[0.2441,0.6397,-0.7288],[0.0461,0.6092,-0.7917],[-0.7276,0.2933,-0.6201],[-0.6888,-0.6048,-0.3997],[-0.4686,0.6012,0.6473],[0.4969,-0.2286,0.8371],[0.7833,-0.5159,-0.3469],[-0.3935,0.7701,-0.5021],[-0.859,-0.4654,0.2134],[0.1595,0.4399,-0.8838],[0.3588,0.3819,-0.8517],[0.2354,0.2319,-0.9438],[-0.4234,0.6276,-0.6534],[-0.5274,0.4564,-0.7166],[0.4819,-0.7385,0.4715],[-0.421,0.329,-0.8453],[0.7556,0.6548,-0.0188],[-0.2855,0.1872,-0.9399],[-0.8493,-0.3227,-0.4178],[-0.7213,-0.4444,-0.5314],[-0.6673,0.4875,-0.5631],[-0.9335,-0.3063,-0.1865],[0.1808,-0.2315,0.9559],[-0.3217,-0.6659,0.6731],[0.2119,0.0259,-0.977],[0.4479,0.1929,-0.873],[0.3514,0.6377,0.6855],[-0.7653,0.6431,0.0278],[0.0142,0.9983,0.0559],[-0.5743,0.7482,-0.3322],[0.2997,0.8827,-0.3619],[-0.1603,0.8685,0.4691],[0.1278,-0.4256,0.8958],[-0.1766,0.183,0.9671],[-0.258,0.4614,-0.8488],[-0.1945,0.8056,-0.5596],[0.4086,-0.0095,-0.9127],[-0.2267,0.8991,-0.3744],[-0.9307,-0.148,-0.3344],[-0.648,0.0976,-0.7554],[-0.475,0.1277,-0.8707],[-0.5626,-0.5557,-0.6121],[0.1968,0.7621,0.6168],[-0.9865,-0.1159,-0.1155],[0.838,-0.0166,-0.5455],[0.8036,0.4655,-0.3709],[0.6308,-0.7034,0.3276],[0.0459,0.8599,0.5084],[0.515,0.8316,-0.2079],[0.4436,-0.3229,-0.8361],[-0.4164,-0.5068,-0.7548],[0.335,0.9285,-0.16],[0.4793,-0.7248,-0.4949],[0.2903,-0.7623,-0.5784],[0.6468,-0.0603,-0.7603],[0.1336,-0.169,-0.9765],[0.0251,-0.4913,-0.8706],[-0.3152,-0.3258,-0.8914],[-0.1101,-0.3431,-0.9328],[-0.0378,-0.6664,-0.7446],[-0.238,-0.6883,-0.6853],[-0.2891,0.9486,0.1284],[-0.1045,0.9684,0.2265],[0.0274,0.9493,-0.3133],[-0.1948,0.9647,-0.1774],[0.3595,-0.5387,-0.762],[0.1638,-0.6143,-0.7719],[-0.4116,0.9086,-0.0715],[-0.4256,0.8429,0.3293],[-0.6699,0.7149,0.2006],[-0.5164,0.8448,0.14],[0.2241,0.9293,0.2937],[-0.2076,-0.004,-0.9782],[0.8062,0.2759,-0.5234],[0.7403,0.1302,-0.6595]],"fams":[{"name":"R&B","tags":[0,4,14,21,19,59,68,86,67,70,42,46,89,88]},{"name":"Amapiano","tags":[3,7,8,9,10,38]},{"name":"Afrobeats","tags":[1,2,5,6,11,13,29,37,41,47,48,57,62]},{"name":"Electronic","tags":[12,18,17,23,74,33,34,75,53,56,65]},{"name":"Hip-Hop","tags":[20,32,30,31,72,78,87,84,73,83,81,54,55,71,60,61,64,80]},{"name":"Jazz","tags":[15,16,24,25,26,27,28,35,39,40,51,52]},{"name":"Ambient","tags":[22,79,82,44,49,50]},{"name":"Other","tags":[43,36,69,45,85,76,77,58,63,66]}],"fp":[[0.4056,0.081,0.9104],[-0.4843,-0.7695,0.4163],[0.3628,-0.6328,0.6841],[-0.8185,-0.5058,-0.2725],[0.2217,-0.1028,-0.9697],[0.101,0.6135,-0.7832],[-0.5602,0.7016,-0.4404],[-0.0134,0.9997,-0.0192]]};   // songs: {t: title, a: artists, id: Tidal track id, g: [tag indexes], p: its direction from the centre}; tags; tp: each subgenre's direction; fams: {name, tags}; fp: each genre's direction
+const SONGS = DATA.songs, TAGS = DATA.tags.map(t => t.replace(/\bhip hop\b/g, 'hip-hop')), FAMS = DATA.fams;   // every hip-hop subgenre is written with the hyphen
+const N = SONGS.length, NT = TAGS.length, NF = FAMS.length, M = N + NT + NF, TAU = Math.PI * 2;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const io = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;   // slow start, slow finish
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const WORD = { 'r&b': 'R&B', uk: 'UK', idm: 'IDM', mpb: 'MPB', 'lo-fi': 'Lo-Fi' };
+const nice = s => s.split(' ').map(w => WORD[w] || w.split('-').map(p => p.charAt(0).toUpperCase() + p.slice(1)).join('-')).join(' ');
+const rnd = seed => { let t = seed * 2654435761 >>> 0; return () => { t += 0x6D2B79F5; let x = Math.imul(t ^ t >>> 15, 1 | t); x ^= x + Math.imul(x ^ x >>> 7, 61 | x); return ((x ^ x >>> 14) >>> 0) / 4294967296; }; };
+
+// A song belongs to every tag it carries, and through its tags to one or more families.
+const tagFam = []; FAMS.forEach((f, k) => f.tags.forEach(t => { tagFam[t] = k; }));
+const has = SONGS.map(s => new Set(s.g));
+const inFam = SONGS.map(s => new Set(s.g.map(t => tagFam[t])));
+const matches = (i, s) => s.tag == null ? inFam[i].has(s.f) : has[i].has(s.tag);
+const songsOf = s => SONGS.map((_, i) => i).filter(i => matches(i, s));
+const label = s => s.tag == null ? FAMS[s.f].name : nice(TAGS[s.tag]);
+const CARRIED = TAGS.map((_, t) => SONGS.filter((_, i) => has[i].has(t)).length);
+
+// ---- the sphere: three shells. Outside, the songs (index 0 to N-1). In the middle, the subgenres (N to N+NT-1). At the core, the genres (N+NT and up).
+// Every point has one fixed direction from the centre. Songs are evenly spaced, each next to songs it shares subgenres with; a subgenre sits under its songs, a genre under its subgenres.
+const DIR = [...SONGS.map(s => s.p), ...DATA.tp, ...DATA.fp];
+const R_TAG = 0.6, R_FAM = 0.27, RAD = i => i >= N + NT ? R_FAM : i >= N ? R_TAG : 1;
+const nameOf = i => i < N ? SONGS[i].t + ' - ' + SONGS[i].a : i < N + NT ? TAGS[i - N].toUpperCase() : FAMS[i - N - NT].name.toUpperCase();
+// every pair of songs that shares a subgenre, with a strength: sharing a rare subgenre counts for more than sharing a common one
+const PAIRS = []; for (let a = 0; a < N; a++) for (let b = a + 1; b < N; b++) { let w = 0; for (const t of SONGS[a].g) if (has[b].has(t)) w += 1 / CARRIED[t]; if (w) PAIRS.push([a, b, w]); }
+const WMAX = Math.max(...PAIRS.map(p => p[2]));
+// Curved lines that stay on a shell's surface. A curve means a line lives on a shell; a straight line means it crosses from one shell to the next.
+const slerp = (a, b, t) => { const d = clamp(a[0] * b[0] + a[1] * b[1] + a[2] * b[2], -1, 1), th = Math.acos(d); if (th < 1e-4) return a; const sn = Math.sin(th), p = Math.sin((1 - t) * th) / sn, q = Math.sin(t * th) / sn; return [a[0] * p + b[0] * q, a[1] * p + b[1] * q, a[2] * p + b[2] * q]; };
+const KA = 14, mkArc = (a, b, w) => { const pts = []; for (let k = 0; k <= KA; k++) pts.push(slerp(DIR[a], DIR[b], k / KA)); return { r: RAD(a), w, pts }; };
+const ARCS = []; (() => {
+  // outside: every song is joined to the web by its strongest connection (no loops), plus the thirty strongest connections left over
+  const par = SONGS.map((_, i) => i), find = i => par[i] === i ? i : (par[i] = find(par[i])), sorted = PAIRS.slice().sort((x, y) => y[2] - x[2]), rest = [];
+  for (const [a, b, w] of sorted) { const fa = find(a), fb = find(b); if (fa !== fb) { par[fa] = fb; ARCS.push(mkArc(a, b, 0.55 + 0.45 * Math.pow(w / WMAX, 0.5))); } else rest.push([a, b, w]); }
+  rest.slice(0, 30).forEach(([a, b, w]) => ARCS.push(mkArc(a, b, 0.55 + 0.45 * Math.pow(w / WMAX, 0.5))));
+  // middle: each genre runs one route through its own subgenres, always on to the nearest one not yet visited
+  FAMS.forEach(f => { const left = f.tags.slice().sort((x, y) => CARRIED[y] - CARRIED[x]); let cur = left.shift(); while (left.length) { let bi = 0, bd = -2; left.forEach((t, k) => { const A = DIR[N + cur], B = DIR[N + t], d = A[0] * B[0] + A[1] * B[1] + A[2] * B[2]; if (d > bd) { bd = d; bi = k; } }); const nx = left.splice(bi, 1)[0]; ARCS.push(mkArc(N + cur, N + nx, 0.8)); cur = nx; } });
+  // core: two genres are joined when at least three songs carry subgenres from both
+  for (let x = 0; x < NF; x++) for (let y = x + 1; y < NF; y++) { const n = SONGS.filter((_, i) => inFam[i].has(x) && inFam[i].has(y)).length; if (n >= 3) ARCS.push(mkArc(N + NT + x, N + NT + y, clamp(0.5 + n / 30, 0.5, 1))); } })();
+// the faint lines of a globe on each shell: an equator, two parallels and four meridians
+const GRAT = []; (() => { const K = 72; for (const lat of [0, 0.62, -0.62]) { const c = []; for (let k = 0; k <= K; k++) { const a = TAU * k / K, rr = Math.sqrt(1 - lat * lat); c.push([rr * Math.cos(a), lat, rr * Math.sin(a)]); } GRAT.push(c); }
+  for (let m = 0; m < 4; m++) { const c = [], lon = Math.PI * m / 4; for (let k = 0; k <= K; k++) { const a = TAU * k / K; c.push([Math.cos(a) * Math.cos(lon), Math.sin(a), Math.cos(a) * Math.sin(lon)]); } GRAT.push(c); } })();
+// the field it sits in: fine points far beyond the sphere, in every direction. Decoration, not data.
+const DEEP = []; (() => { const r = rnd(31), g = () => Math.sqrt(-2 * Math.log(Math.max(1e-9, r()))) * Math.cos(TAU * r()); for (let k = 0; k < 3600; k++) { const v = [g(), g(), g()], L = Math.hypot(v[0], v[1], v[2]) || 1, R = 1.7 * Math.pow(22, r()); DEEP.push([v[0] / L * R, v[1] / L * R, v[2] / L * R, 0.5 + r() * 0.9, 0.25 + r() * 0.6]); } })();
+// The lines of a pick, in the order they draw: from the picked thing outward. A genre runs to its subgenres, then each subgenre to its songs. A subgenre runs to its genre, then to its songs.
+const tieCache = {};
+const tiesOf = s => { const k = s.f + ':' + s.tag; if (tieCache[k]) return tieCache[k]; const out = [], F = N + NT + s.f;
+  if (s.tag == null) { const tags = FAMS[s.f].tags.slice().sort((a, b) => CARRIED[b] - CARRIED[a]); tags.forEach(t => out.push([F, N + t])); tags.forEach(t => SONGS.forEach((_, i) => { if (has[i].has(t)) out.push([N + t, i]); })); }
+  else { out.push([N + s.tag, F]); SONGS.forEach((_, i) => { if (has[i].has(s.tag)) out.push([N + s.tag, i]); }); }
+  return tieCache[k] = out; };
+const nodeOf = s => s.tag == null ? N + NT + s.f : N + s.tag;
+
+// ---- state
+let sel = [];           // up to two picks, one per family: {f, tag}; tag null means the whole family
+let active = -1;        // the selected song
+let grow = 0;           // 0..1, how far the selected dot has grown
+let hover = -1, rowHover = -1;   // hover: any point under the pointer; rowHover: a song in the side list
+let allOpen = false;    // the All menu
+const MARK = { rest: 1.05, open: 0.5 };   // the wordmark's size at rest and while the right menu is open, as chosen in the type tester
+let subR = 0, subMove = null, subKey = '';   // how far the subgenre row is unfolded (0 to 1), and the move it is making, if any
+let focus = null;       // the picked family whose subgenres run under the bar
+/* On a desktop the size follows how deep the selection goes: the whole sphere with nothing picked, one press of + closer for a genre, one more for a subgenre or a song. On a phone it stays put. */
+const wide = matchMedia('(min-width:761px)'), lv = d => wide.matches ? Math.pow(1.4, d) : 1, zmax = () => wide.matches ? 4.2 : 3;
+const stepOf = () => active >= 0 ? 2 : !sel.length ? 0 : sel[sel.length - 1].tag != null ? 2 : 1;
+let restZ = 1, goal = 1;   /* restZ: the size the current depth rests at; names, onward lines and the slide to the middle go by how far past it you are. goal: the size last aimed for */
+let yaw = 0.5, pit = 0.28, zoom = 1, idle = 0, DT = 0, OX = 0, OY = 0;   // the view: turn, tilt, how close, and the slide that keeps a selection in the middle when you come closer
+const ZMIN = 0.6, SIDE = 1.05;   // SIDE: a selected thing is turned to the left of the sphere, not the dead centre, so its lines run across the view where you can see them
+let tw = null;          // the move in progress
+let keep = false;      /* true while the view is where a selection put it; turning the sphere by hand lets go */
+let nudge = null;       // a zoom the − / + buttons asked for
+let markT = 0, markKey = '';   // how far the wordmark and the side menu are between closed (0) and open (1); they travel with the sphere's own move
+let markBox = [0, 0, 0, 0], navBoxes = [];
+let W = 0, H = 0, dpr = 1, C = {};
+
+// One move for every change of view: the sphere turns to bring `node` round to the left (or stays as it is when node is null) and comes to zoom `z` (or keeps the zoom you set),
+// and the side menu, the wordmark, the subgenre row and the lines all take their progress from this same move.
+function go(node, z, side) {
+  nudge = null; keep = node != null; const r1 = lv(stepOf()), z1 = z != null ? z : r1 !== goal ? r1 : tw && tw.cam ? tw.z1 : zoom; goal = r1; let y1 = yaw, p1 = pit;   /* a change of depth goes to that depth's size; a change at the same depth keeps the zoom you have */
+  const L = wide.matches ? Math.max(1, z1) : 1;   /* closer in, turn the selected thing less far to the side and follow it further up or down, so it lands in the same place on screen as it does on the whole sphere */
+  if (node != null) { const d = typeof node === 'number' ? DIR[node] : node; y1 = Math.atan2(-d[0], d[2]) - Math.asin(Math.sin(side == null ? SIDE : side) / L); y1 = yaw + (((y1 - yaw + Math.PI) % TAU) + TAU) % TAU - Math.PI; { const lat = Math.asin(clamp(d[1], -1, 1)); p1 = L > 1 ? clamp(lat - Math.asin(Math.sin(lat * 0.45) / L), -0.95, 0.95) : clamp(lat * 0.55, -0.6, 0.6); } }
+  if (reduce) { yaw = y1; pit = p1; zoom = z1; restZ = r1; tw = null; markT = panelOpen ? 1 : 0; return; }
+  const far = Math.abs(y1 - yaw) + Math.abs(p1 - pit), pd = clamp(1.05 + far * 0.3, 1.1, 1.8);
+  tw = { t: 0, pd, cam: true, y0: yaw, y1, p0: pit, p1, z0: zoom, z1, r0: restZ, r1, m0: markT };
+  const swap = subMove && subMove.fresh && subMove.plan === 'swap' ? subMove : null;
+  if (subMove && subMove.fresh) subMove.tw = tw;   // the subgenre row started moving in this same breath: let it keep step with the sphere
+  sel.forEach(s => { if (s.la && s.la.fresh) { s.la.tw = tw; if (swap && swap.want === s.f) s.la.half = 'second'; } });
+  leaving.forEach(L => { if (L.la.fresh) { L.la.tw = tw; if (swap && swap.prev === L.f) L.la.half = 'first'; } });
+}
+// After a change: turn to the selected song, or to the latest pick; with nothing selected, stay put and go back to the resting zoom.
+function reframe() { if (active >= 0) { go(active, null); return; } if (!sel.length) { go(null, lv(0)); return; } const s = sel[sel.length - 1]; if (s.tag != null) { go(N + s.tag, null); return; }
+  const c = [0, 0, 0]; SONGS.forEach((x, i) => { if (inFam[i].has(s.f)) { c[0] += x.p[0]; c[1] += x.p[1]; c[2] += x.p[2]; } }); const L = Math.hypot(c[0], c[1], c[2]) || 1; go([c[0] / L, c[1] / L, c[2] / L], null, 0.45); }   // a whole genre: turn the side its songs are on toward you
+// Pick a family (tag null) or one of its tags. A family that is already picked whole is removed; one narrowed to a tag
+// widens back to the whole family. A picked tag clicked again also widens back; a different tag replaces it.
+// Lines of a pick that was just removed untrace instead of vanishing.
+let leaving = [];
+const lineMove = (from, to) => ({ from, to, c: 0, tw: null, fresh: true, dur: 1.1, half: 'full' });
+let lastTw = null, lastC = 0;   // the sphere's move and how far along it is, as of this frame
+function stepLines(dt) { const adv = a => { a.fresh = false; if (a.tw && a.tw === lastTw) a.c = lastC; else { a.tw = null; a.c = Math.min(1, a.c + dt / a.dur); }
+    const u = a.half === 'second' ? clamp(2 * a.c - 1, 0, 1) : a.half === 'first' ? clamp(2 * a.c, 0, 1) : a.c; return a.from + (a.to - a.from) * u; };
+  sel.forEach(s => { if (s.la) { s.lp = adv(s.la); if (s.la.c >= 1) s.la = null; } });
+  leaving = leaving.filter(L => { L.lp = adv(L.la); return L.la.c < 1 && L.lp > 0; }); }
+function retire(s, slot) { if (reduce) return; if (s.lp > 0) leaving.push({ ties: tiesOf(s), slot, f: s.f, lp: s.lp, la: lineMove(s.lp, 0) }); }
+function choose(f, tag) { const k = sel.findIndex(s => s.f === f);
+  const fresh = from => reduce ? { lp: 1, la: null } : { lp: from, la: lineMove(from, 1) };   // lines draw themselves from here as the move plays out
+  if (k < 0) { const pick = { f, tag }, back = leaving.findIndex(L => L.ties === tiesOf(pick)); let at = 0;
+    if (back >= 0) { at = leaving[back].lp; leaving.splice(back, 1); }   // picked again mid-untrace: carry on drawing from where the lines are
+    Object.assign(pick, fresh(at));
+    sel.push(pick); if (sel.length > 1) retire(sel.shift(), 0); }   /* one genre at a time: a new pick takes the place of the one before, whose lines untrace as the new ones draw */
+  else if (tag == null) { if (sel[k].tag != null) { sel[k].tag = null; Object.assign(sel[k], fresh(0)); } else { retire(sel[k], k); sel.splice(k, 1); } }
+  else { sel[k].tag = sel[k].tag === tag ? null : tag; Object.assign(sel[k], fresh(0)); }
+  focus = sel.some(s => s.f === f) ? f : (sel.length ? sel[sel.length - 1].f : null);
+  allOpen = false;
+  if (active >= 0 && !sel.some(s => matches(active, s))) active = -1;   // a selected song that is not part of what is now picked is let go, along with its lines and card
+  render(); reframe(); showPicked(); }
+// On a phone the subgenre row scrolls sideways: bring the picked one into view.
+function showPicked() { const on = subs.querySelector('[data-on]'); if (!on || subs.scrollWidth <= subs.clientWidth + 1) return; const b = subs.getBoundingClientRect(), o = on.getBoundingClientRect(), l = o.left - b.left + subs.scrollLeft, r = l + o.width;
+  if (l < subs.scrollLeft + 8) subs.scrollLeft = Math.max(0, l - 24); else if (r > subs.scrollLeft + subs.clientWidth - 8) subs.scrollLeft = r - subs.clientWidth + 24; }
+// Selecting a song (its dot, or its name in the list): the sphere turns to it, and its dot grows. Choosing it again, or tapping empty space, lets it go.
+function dropSong() { if (active < 0) return; active = -1; render(); reframe(); }
+function focusSong(i) { if (i === active) { dropSong(); return; }   // the selected song, chosen again, is deselected
+  grow = 0; active = i; render(); go(i, null); if (reduce) grow = 1;
+  pb.scrollTo({ top: 0, behavior: reduce || mqBelow.matches ? 'auto' : 'smooth' }); }   /* the song's card opens at the top of the side menu: go there, wherever in the list the song was picked */
+
+// ---- genre bar: families across the top, the focused family's subgenres in one row under it, and All for every tag
+const nav = $('nav'), mains = $('mains'), subs = $('subs'), allBtn = $('all-btn'), drop = $('drop'), panel = $('panel'), pb = $('pb');
+const slotOfPick = (f, tag) => sel.findIndex(s => s.f === f && s.tag === tag);
+mains.innerHTML = FAMS.map((f, k) => `<button class="cell" type="button" data-f="${k}" aria-pressed="false">${esc(f.name)}</button>`).join('');
+mains.addEventListener('scroll', () => { mains.scrollTop = 0; });
+mains.addEventListener('click', e => { const b = e.target.closest('.cell'); if (!b) return; const f = +b.dataset.f;
+  if (sel.some(s => s.f === f) && focus !== f) { focus = f; allOpen = false; render(); return; }   // a picked family that is not showing its subgenres: show them
+  choose(f, null); });
+subs.addEventListener('click', e => { const b = e.target.closest('.sub'); if (b) choose(+b.dataset.f, +b.dataset.t); });
+allBtn.addEventListener('click', () => { allOpen = !allOpen; render(); });
+drop.addEventListener('click', e => { const b = e.target.closest('.opt'); if (!b) return; choose(+b.dataset.f, b.dataset.t === '' ? null : +b.dataset.t); });
+document.addEventListener('pointerdown', e => { if (allOpen && !e.target.closest('.nav')) { allOpen = false; render(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && allOpen) { allOpen = false; render(); allBtn.focus(); } });
+$('close').addEventListener('click', () => { sel.forEach((s, k) => retire(s, k)); sel = []; active = -1; focus = null; allOpen = false; render(); reframe(); });
+// The subgenre row. Its boxes are revealed from subR: each has its own stretch of the 0-to-1 run, so they go one after another, and the same run backwards folds them away last box first.
+function buildSubs(f) { const pk = sel.find(s => s.f === f);
+  subs.innerHTML = FAMS[f].tags.map(t => `<button class="sub" type="button" data-f="${f}" data-t="${t}" aria-pressed="${!!pk && pk.tag === t}"${pk && pk.tag === t ? ' data-on' : ''}>${esc(TAGS[t])}</button>`).join('');
+  subs.hidden = false; subs.dataset.f = f; subKey = ''; }
+function clearSubs() { subs.hidden = true; subs.innerHTML = ''; subs.dataset.f = ''; subKey = ''; }
+function placeSubs() { const cells = subs.children, n = cells.length, key = n + '|' + subR.toFixed(4); if (!n || key === subKey) return; subKey = key;
+  const w = n > 1 ? Math.min(1, Math.max(0.25, 2.5 / n)) : 1;
+  for (let i = 0; i < n; i++) { const t = clamp((subR - (n > 1 ? i / (n - 1) * (1 - w) : 0)) / w, 0, 1), e = 1 - Math.pow(1 - t, 2);
+    cells[i].style.clipPath = e >= 1 ? '' : 'inset(0 0 ' + ((1 - e) * 100).toFixed(2) + '% 0)'; cells[i].style.pointerEvents = e >= 1 ? '' : 'none'; } }
+// One step of the row's move. While the sphere is making the move that started with it, the row takes its progress from the sphere (set in the frame loop); otherwise it runs on its own clock.
+function stepSubs(dt) { const m = subMove; if (!m) return; m.fresh = false;
+  if (!m.tw || m.tw !== tw) { if (m.tw) m.tw = null; m.p = Math.min(1, m.p + dt / m.dur); }
+  const q = m.p;
+  if (m.plan === 'in') subR = m.from + (1 - m.from) * q;
+  else if (m.plan === 'out') subR = m.from * (1 - q);
+  else if (q < 0.5) subR = m.from * (1 - 2 * q);
+  else { if (!m.swapped) { m.swapped = true; buildSubs(m.want); resize(); } subR = 2 * q - 1; }
+  if (q >= 1) { subMove = null; if (m.plan === 'out') { clearSubs(); subR = 0; } else subR = 1; renderBar(); resize(); }
+  placeSubs(); }
+function renderBar() {
+  mains.querySelectorAll('.cell').forEach(b => { const f = +b.dataset.f, on = sel.some(s => s.f === f);
+    b.toggleAttribute('data-on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  // families that do not fit wrap out of sight (All still lists them); close the bar up around the ones that show
+  mains.style.width = ''; let right = 0;
+  const m0 = mains.getBoundingClientRect().left;   // measured in fractions of a pixel, so the last family and All overlap by exactly one line
+  mains.querySelectorAll('.cell').forEach(b => { const off = b.offsetTop > 2; b.tabIndex = off ? -1 : 0; b.setAttribute('aria-hidden', off ? 'true' : 'false'); if (!off) right = Math.max(right, b.getBoundingClientRect().right - m0); });
+  mains.style.width = right + 'px'; mains.scrollTop = 0;
+  const pick = sel.find(s => s.f === focus), want = pick ? focus : null, shown = subs.dataset.f ? +subs.dataset.f : null;
+  if (reduce) { subMove = null; if (want === null) { clearSubs(); subR = 0; } else { buildSubs(want); subR = 1; } }
+  else if (subMove && subMove.want === want) { if (shown === want && want !== null) buildSubs(want); }   // already heading there: only refresh which box is pressed
+  else if (!subMove && want === shown) { if (want !== null) { buildSubs(want); subR = 1; } }               // nothing to move: refresh which box is pressed
+  else {   // start a move from wherever the row is now: unfold it, fold it away, or fold it away and unfold the next family's
+    let plan = want === null ? 'out' : shown === null || shown === want ? 'in' : 'swap';
+    if (shown === null) { buildSubs(want); subR = 0; }
+    subMove = { want, prev: shown, plan, from: subR, p: 0, tw: null, fresh: true, dur: 0.9, swapped: false }; }
+  placeSubs();
+  allBtn.setAttribute('aria-expanded', allOpen ? 'true' : 'false');
+  drop.hidden = !allOpen;
+  if (allOpen) drop.innerHTML = '<div class="cols">' + FAMS.map((f, k) => { const p = sel.find(s => s.f === k);
+    return `<div class="fam"><button class="opt head" type="button" data-f="${k}" data-t="" aria-pressed="${!!p}"${p ? ' data-on' : ''}>${esc(f.name)}</button>` + f.tags.map(t => `<button class="opt" type="button" data-f="${k}" data-t="${t}" aria-pressed="${!!p && p.tag === t}"${p && p.tag === t ? ' data-on' : ''}>${esc(TAGS[t])}</button>`).join('') + '</div>'; }).join('') + '</div>';
+}
+
+// ---- panel
+const pad = n => String(n).padStart(2, '0');
+const href = s => 'https://tidal.com/track/' + s.id;
+// Only Tidal has an exact track link so far; Spotify and Apple Music open a search for the song until their links are matched.
+const SERVICES = [
+  { key: 'spotify', name: 'Spotify', url: s => 'https://open.spotify.com/search/' + encodeURIComponent(s.t + ' ' + s.a) },
+  { key: 'apple', name: 'Apple Music', url: s => 'https://music.apple.com/us/search?term=' + encodeURIComponent(s.t + ' ' + s.a) },
+  { key: 'tidal', name: 'Tidal', url: href } ];
+let service = null;   // the listener's own service, remembered in this browser only
+try { const k = localStorage.getItem('genre.service'); service = SERVICES.find(v => v.key === k) || null; } catch (e) {}
+function setService(v) { service = v; try { if (v) localStorage.setItem('genre.service', v.key); else localStorage.removeItem('genre.service'); } catch (e) {} }
+const byTitle = (a, b) => SONGS[a].t.localeCompare(SONGS[b].t, 'en', { sensitivity: 'base' });
+// The panel slides in from the edge it sits on (right; bottom on phones) and leaves the same way, while the sphere gives up or takes
+// back the room. A negative margin does both at once: the panel moves and its share of the page changes with it.
+// It travels with the sphere's own move (markT, the same 0-to-1 progress the wordmark uses), so the turn and zoom are never rushed.
+// The menu holds the width it has beside an open panel for the whole move, so its boxes never re-wrap while things are sliding.
+let panelOpen = false, panelKey = '';
+const mqBelow = matchMedia('(max-width:760px)');
+function placePanel() {
+  if (!panelOpen && markT <= 0) {   // fully away: hide it, and let the menu take the full width again once the subgenre row has rolled back
+    if (!panel.hidden) { panel.hidden = true; panel.style.marginRight = panel.style.marginBottom = ''; panelKey = ''; renderBar(); resize(); }
+    if (nav.style.marginRight && !subMove) { nav.style.marginRight = ''; renderBar(); resize(); }
+    return; }
+  const below = mqBelow.matches, size = below ? panel.offsetHeight : panel.offsetWidth, off = Math.round((1 - markT) * size * 100) / 100, key = below + '|' + off;
+  if (key === panelKey) return; panelKey = key;
+  panel.style.marginRight = below ? '' : -off + 'px'; panel.style.marginBottom = below ? -off + 'px' : ''; nav.style.marginRight = below ? '' : off + 'px'; }
+function render() {
+  renderBar();
+  const open = sel.length > 0 || active >= 0;
+  panelOpen = open;
+  if (!open) { placePanel(); resize(); return; }
+  panel.hidden = false;
+  const lists = sel.map(s => songsOf(s).sort(byTitle));
+  const union = new Set(lists.flat()), both = lists.length === 2 ? lists[0].filter(i => lists[1].includes(i)).length : 0;
+  $('ph-title').textContent = sel.length ? sel.map(label).join(' + ') : 'Selected song';
+  $('ph-sub').textContent = sel.length ? union.size + (union.size === 1 ? ' song' : ' songs') + (both ? ', ' + both + ' in both' : '') : '';
+  let h = '';
+  if (active >= 0) { const s = SONGS[active];
+    h += `<div class="card"><span class="ctitle">${esc(s.t)}</span><span class="cartist">${esc(s.a)}</span>` + (service
+      ? `<div class="acts"><a class="open" href="${esc(service.url(s))}" aria-label="Open ${esc(s.t)} in ${service.name}">Open <span aria-hidden="true">&#8599;</span></a><span class="now">${service.name}<button class="chg" type="button" aria-label="Change streaming service, now ${service.name}">Change</button></span></div>`
+      : `<span class="lbl">Open in</span><div class="svc">${SERVICES.map(v => `<a href="${esc(v.url(s))}" data-svc="${v.key}" aria-label="Open ${esc(s.t)} in ${v.name}" title="${v.name}"><span class="ico ico-${v.key}" aria-hidden="true"></span></a>`).join('')}</div>`);
+    h += s.g.length ? `<span class="lbl">Show every song in</span><div class="tags">${s.g.map(t => { const k = slotOfPick(tagFam[t], t); return `<button class="tag" type="button" data-t="${t}" aria-pressed="${k >= 0}"${k >= 0 ? ` data-slot="${k}"` : ''}>${esc(nice(TAGS[t]))}</button>`; }).join('')}</div>` : `<span class="lbl">No genre tags yet</span>`;
+    h += '</div>'; }
+  sel.forEach((s, slot) => {
+    h += `<div class="sec" data-slot="${slot}">${esc(label(s))}</div><ol class="rows">`;
+    lists[slot].forEach((i, k) => { const x = SONGS[i]; h += `<li data-i="${i}"${i === active ? ' class="on"' : ''}><button class="pick" type="button" aria-label="Show ${esc(x.t)} on the sphere"><span class="n">${pad(k + 1)}</span><span class="t"><span class="title">${esc(x.t)}</span><span class="artist">${esc(x.a)}</span></span></button>` + (service ? `<a class="go" href="${esc(service.url(x))}" aria-label="Open ${esc(x.t)} in ${service.name}"><span aria-hidden="true">&#8599;</span></a>` : '') + `</li>`; });
+    h += '</ol>';
+  });
+  pb.innerHTML = h;
+  panelKey = ''; placePanel();   // after the list is in, so a bottom sheet knows its height
+  resize();
+}
+const rowOf = e => { const li = e.target.closest && e.target.closest('li[data-i]'); return li ? +li.dataset.i : -1; };
+pb.addEventListener('click', e => {
+  const sv = e.target.closest('.svc a'); if (sv) { const v = SERVICES.find(x => x.key === sv.dataset.svc); setTimeout(() => { setService(v); render(); }, 60); return; }   // the link opens the song; then the card settles on that service
+  if (e.target.closest('.chg')) { setService(null); render(); return; }
+  const t = e.target.closest('.tag'); if (t) { choose(tagFam[+t.dataset.t], +t.dataset.t); return; } if (e.target.closest('.pick')) focusSong(rowOf(e)); });
+pb.addEventListener('pointerover', e => { rowHover = rowOf(e); });
+pb.addEventListener('pointerleave', () => { rowHover = -1; });
+pb.addEventListener('focusin', e => { rowHover = rowOf(e); });
+pb.addEventListener('focusout', () => { rowHover = -1; });
+
+const canvasFont = '"LT Superior", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif';   // the names on the sphere
+// ---- canvas
+const cv = $('c'), ctx = cv.getContext('2d'), stage = $('stage');
+function colors() { const s = getComputedStyle(document.documentElement); const g = n => s.getPropertyValue(n).trim(); C = { bg: g('--bg'), ink: g('--ink'), muted: g('--muted'), line: g('--line'), pop: g('--pop') }; }
+// The wordmark sits bottom left and shrinks while the right menu is open, over the same move as everything else.
+function placeMark() { const key = markT.toFixed(4) + '|' + W + '|' + H + '|' + innerWidth; if (key === markKey) return; markKey = key;
+  const mk = $('mark'); stage.style.setProperty('--gs', MARK.rest + (MARK.open - MARK.rest) * markT);   // set on the stage: the wordmark sizes from it, and on phones the zoom buttons sit just above the wordmark and come down as it shrinks
+  const r = stage.getBoundingClientRect(), m = mk.getBoundingClientRect(), pad = 6; markBox = [m.left - r.left - pad, m.top - r.top - pad, m.width + pad * 2, m.height + pad * 2]; }
+function resize() { const r = stage.getBoundingClientRect(); W = Math.max(50, r.width); H = Math.max(50, r.height); dpr = Math.min(3, window.devicePixelRatio || 1);
+  const w = Math.round(W * dpr), h = Math.round(H * dpr), sized = cv.width !== w || cv.height !== h; if (sized) { cv.width = w; cv.height = h; }
+  markKey = ''; placeMark();
+  navBoxes = [...nav.querySelectorAll('.bar, .subs:not([hidden])')].map(el => { const b = el.getBoundingClientRect(); return [b.left - r.left, b.top - r.top, b.width, b.height]; });
+  if (sized && last) draw(); }   // the stage changes size on every frame of the panel's slide: redraw at once so an emptied canvas is never shown
+new ResizeObserver(resize).observe(stage);
+
+const D = 4.4;   // the camera sits this many sphere-widths back: enough for depth, little enough distortion that the outline stays a circle
+let cy_ = 1, sy_ = 0, cp_ = 1, sp_ = 0, PX = 0, PY = 0, PZ = 0, PS = 0, CX = 0, CY = 0, Rpx = 200;
+function to(x0, y0, z0) { const x = x0 * cy_ + z0 * sy_, z1 = -x0 * sy_ + z0 * cy_, y = y0 * cp_ - z1 * sp_; PZ = y0 * sp_ + z1 * cp_; const dc = D - PZ; if (dc < 0.2) return false; PS = Rpx * D / dc; PX = CX + x * PS; PY = CY - y * PS; return true; }
+const depth = z => clamp(0.5 + z * 0.5, 0, 1);   // 0 at the back of a shell, 1 at the front
+// lines are sorted into steps of strength as they are worked out, then each step is drawn in one stroke
+const NB = 24, LB = Array.from({ length: NB }, () => []);
+function thread(x1, y1, x2, y2, a) { if (a < 0.012) return; LB[Math.min(NB - 1, Math.floor(a * NB))].push(x1, y1, x2, y2); }
+function strokeAll(w) { ctx.strokeStyle = C.ink; ctx.lineWidth = w; for (let b = 0; b < NB; b++) { const A = LB[b]; if (!A.length) continue; ctx.globalAlpha = (b + 0.6) / NB; ctx.beginPath(); for (let k = 0; k < A.length; k += 4) { ctx.moveTo(A[k], A[k + 1]); ctx.lineTo(A[k + 2], A[k + 3]); } ctx.stroke(); A.length = 0; } ctx.globalAlpha = 1; }
+const SX = new Float32Array(M), SY = new Float32Array(M), SZ = new Float32Array(M), SS = new Float32Array(M), RPX = new Float32Array(M);
+const lit = new Uint8Array(M), ord = new Float32Array(M);   // lit: 3 the selected song, 1 a picked genre or subgenre, 2 something connected to those. ord: the order connections are named in, nearest layer first
+const LF = new Float32Array(M), LSEEN = new Uint8Array(M);   // how visible each connection's name is right now: names fade in and out, they never pop
+let actT = 0;   // how far a song selection has settled in, 0 to 1
+let TOPS = -1, TOPW = -1, TOP0 = 0, TOPC = 0, TOPTW = null;   /* the room the menu takes above the sphere, eased. The subgenre row joins and leaves the page in one go, at the start or end of a move; the sphere makes that change of room across the same move, with the same easing, so it never jumps */
+let HITS = [], labelHits = [], dim = 0;   // dim: 0 with nothing selected, 1 with something selected; everything that is not part of the selection fades back as it rises
+
+function draw() {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  cy_ = Math.cos(yaw); sy_ = Math.sin(yaw); cp_ = Math.cos(pit); sp_ = Math.sin(pit);
+  dim += ((sel.length > 0 || active >= 0 ? 1 : 0) - dim) * (reduce ? 1 : 1 - Math.exp(-DT * 5)); actT += ((active >= 0 ? 1 : 0) - actT) * (reduce ? 1 : 1 - Math.exp(-DT * 4));
+  const navH = nav.offsetHeight, topWant = subMove && subMove.plan === 'out' && navBoxes.length ? navBoxes[0][1] + navBoxes[0][3] : navH;   /* a row that is rolling away no longer counts: head for the room there will be once it has gone */
+  if (TOPS < 0 || reduce) { TOPS = TOPW = topWant; TOPTW = null; }
+  else { if (Math.abs(topWant - TOPW) > 0.5) { TOPW = topWant; TOP0 = TOPS; TOPTW = tw; TOPC = tw ? io(clamp(tw.t / tw.pd, 0, 1)) : 0; }
+    if (TOPTW && TOPTW === tw) TOPS = TOP0 + (TOPW - TOP0) * clamp((io(clamp(tw.t / tw.pd, 0, 1)) - TOPC) / Math.max(0.001, 1 - TOPC), 0, 1);
+    else { TOPTW = null; TOPS += (TOPW - TOPS) * (1 - Math.exp(-DT * 6)); if (Math.abs(TOPW - TOPS) < 0.05) TOPS = TOPW; } }
+  const top = TOPS, bot = Math.max(34, markBox[3] + 14), any = sel.length > 0 || active >= 0;
+  // what is selected, and what belongs to it
+  lit.fill(0); const mark = (i, o) => { if (!lit[i]) { lit[i] = 2; ord[i] = o; } else if (lit[i] === 2 && o < ord[i]) ord[i] = o; };
+  sel.forEach(s => { lit[nodeOf(s)] = 1; });
+  if (active >= 0) { lit[active] = 3; SONGS[active].g.forEach(t => { mark(N + t, 0.1 + CARRIED[t] / 1000); mark(N + NT + tagFam[t], 0.5 + tagFam[t] / 100); }); }   // the selected song's own subgenres are named first, then their genres
+  sel.forEach((s, k) => { if (s.tag == null) { FAMS[s.f].tags.forEach(t => mark(N + t, 1 + k + (100 - CARRIED[t]) / 1000)); SONGS.forEach((_, i) => { if (inFam[i].has(s.f)) mark(i, 3 + k + i / 1000); }); }
+    else { mark(N + NT + s.f, 1 + k); SONGS.forEach((_, i) => { if (has[i].has(s.tag)) mark(i, 1.1 + k + i / 1000); }); } });
+  // coming closer with something selected brings that selection to the middle, so its names have room
+  const base = Math.max(60, Math.min(W * 0.43, (H - top - bot) * 0.46));
+  const zr = zoom / restZ;   /* how far in you are from the size this depth rests at: names, onward lines and the slide to the middle all go by this */
+  { let tx = 0, ty = 0; if (any && zr > 1) { let n = 0, mx = 0, my = 0; for (let i = 0; i < M; i++) if (lit[i]) { const d = DIR[i], r = RAD(i), x0 = d[0] * r, y0 = d[1] * r, z0 = d[2] * r, z1 = -x0 * sy_ + z0 * cy_; mx += x0 * cy_ + z0 * sy_; my += y0 * cp_ - z1 * sp_; n++; } const f = clamp((zr - 1) / 0.7, 0, 1); tx = -mx / n * base * zoom * f; ty = my / n * base * zoom * f; }
+    /* at the larger resting size a selected thing turned to the left can land past the edge of a small window: slide the sphere just enough to keep it in view. Turning the sphere by hand lets go of this. */
+    { const a = active >= 0 ? active : sel.length && sel[sel.length - 1].tag != null ? N + sel[sel.length - 1].tag : -1;
+      if (a >= 0 && keep) { const w = tw && tw.cam ? io(clamp(tw.t / tw.pd, 0, 1)) : 1, ax = SX[a] - OX + tx, ay = SY[a] - OY + ty; tx += (clamp(ax, 48, W - 48) - ax) * w; ty += (clamp(ay, top + 30, H - bot - 30) - ay) * w; } }
+    const k = reduce ? 1 : 1 - Math.exp(-DT * 6); OX += (tx - OX) * k; OY += (ty - OY) * k; }
+  CX = W / 2 + OX; CY = top + (H - top - bot) / 2 + OY; Rpx = base * zoom;
+  // the field
+  ctx.fillStyle = C.ink; for (const d of DEEP) { if (!to(d[0], d[1], d[2]) || PX < -2 || PX > W + 2 || PY < -2 || PY > H + 2) continue; const dc = D - PZ, s = clamp(d[3] * (0.5 + 2.4 / dc), 0.45, 2.2); ctx.globalAlpha = d[4] * clamp(3.4 / dc, 0.18, 0.7); ctx.fillRect(PX - s / 2, PY - s / 2, s, s); }
+  // the outline of each shell
+  ctx.strokeStyle = C.ink; for (const r of [1, R_TAG, R_FAM]) { ctx.lineWidth = r > 0.99 ? 0.8 : 0.6; ctx.globalAlpha = (r > 0.99 ? 0.42 : 0.26) * (1 - 0.18 * dim); ctx.beginPath(); ctx.arc(CX, CY, Rpx * D * r / Math.sqrt(D * D - r * r), 0, TAU); ctx.stroke(); }
+  ctx.globalAlpha = 1;
+  // every point
+  for (let i = 0; i < M; i++) { const d = DIR[i], r = RAD(i); to(d[0] * r, d[1] * r, d[2] * r); SX[i] = PX; SY[i] = PY; SZ[i] = PZ; SS[i] = PS; }
+  const quiet = 1 - 0.68 * dim;   // with something selected, the resting web drops to about a third of its strength
+  // a globe's faint lines on each shell, then the curved web that lives on each one. Lines on the far side are much lighter, so each shell reads as a solid.
+  { let x1 = 0, y1 = 0, z1 = 0, ok1 = false; const seg = (x, y, z, k, a, r) => { const ok = to(x, y, z); if (k && ok && ok1) thread(x1, y1, PX, PY, a * (0.1 + 0.9 * Math.pow(depth((z1 + PZ) / 2 / r), 1.6))); x1 = PX; y1 = PY; z1 = PZ; ok1 = ok; };
+    for (const r of [1, R_TAG, R_FAM]) for (const c of GRAT) c.forEach((p, k) => seg(p[0] * r, p[1] * r, p[2] * r, k, (r > 0.99 ? 0.2 : 0.14) * (1 - 0.25 * dim), r)); strokeAll(0.5);
+    for (const A of ARCS) A.pts.forEach((p, k) => seg(p[0] * A.r, p[1] * A.r, p[2] * A.r, k, 0.88 * A.w * quiet, A.r)); strokeAll(0.8); }
+  // a pick's lines run straight from shell to shell, starting one after another from the picked thing outward. A pick with many lines draws each a little lighter.
+  const strokeSet = (list, slot, p) => { if (p <= 0) return; const n = list.length; ctx.strokeStyle = C.ink; ctx.lineWidth = 1; ctx.lineCap = 'round'; ctx.globalAlpha = clamp(Math.sqrt(14 / n), 0.3, 1) * (slot ? 0.8 : 1) * (1 - 0.86 * actT); /* once a song is selected, the song owns the lines: a pick's own lines step right back, and its songs stay marked as dark dots */ ctx.beginPath();
+    list.forEach(([a, b], k) => { let t = p >= 1 ? 1 : clamp((p - (k / n) * 0.62) / 0.38, 0, 1); if (t <= 0) return; t = 1 - Math.pow(1 - t, 2); ctx.moveTo(SX[a], SY[a]); ctx.lineTo(SX[a] + (SX[b] - SX[a]) * t, SY[a] + (SY[b] - SY[a]) * t); }); ctx.stroke(); ctx.globalAlpha = 1; };
+  leaving.forEach(L => strokeSet(L.ties, L.slot, L.lp));
+  sel.forEach((s, slot) => strokeSet(tiesOf(s), slot, reduce ? 1 : s.lp));
+  // the selected song's own lines: in to each subgenre it carries, and on to that subgenre's genre
+  const e = grow * grow * (3 - 2 * grow);
+  if (active >= 0) { const e1 = clamp(e * 2, 0, 1), e2 = clamp(e * 2 - 1, 0, 1), a = active, onward = clamp((zr - 1.25) / 0.4, 0, 1); /* the onward lines, subgenre to genre, come in as you zoom, the way names do */ ctx.strokeStyle = C.ink; ctx.lineWidth = 1; ctx.lineCap = 'round';
+    ctx.globalAlpha = 1; ctx.beginPath(); SONGS[a].g.forEach(t => { const b = N + t; ctx.moveTo(SX[a], SY[a]); ctx.lineTo(SX[a] + (SX[b] - SX[a]) * e1, SY[a] + (SY[b] - SY[a]) * e1); }); ctx.stroke();
+    if (e2 > 0 && onward > 0.01) { ctx.globalAlpha = onward; ctx.beginPath(); SONGS[a].g.forEach(t => { const b = N + t, c = N + NT + tagFam[t]; ctx.moveTo(SX[b], SY[b]); ctx.lineTo(SX[b] + (SX[c] - SX[b]) * e2, SY[b] + (SY[c] - SY[b]) * e2); }); ctx.stroke(); } ctx.globalAlpha = 1; }
+  // points, far to near
+  const order = []; for (let i = 0; i < M; i++) order.push(i); order.sort((a, b) => SZ[a] - SZ[b]); HITS = []; const labels = [], conn = [];
+  for (const i of order) { const dep = 0.3 + 0.7 * depth(SZ[i] / RAD(i)), k = SS[i] / Rpx, on = lit[i], zs = Math.sqrt(zoom);
+    let r, a;
+    if (i < N) { r = 3.1 * k * zs; a = dep; } else if (i < N + NT) { r = (1.3 + Math.sqrt(CARRIED[i - N]) * 0.55) * k * zs; a = dep; } else { r = 5.5 * k * zs; a = 0.5 + 0.5 * dep; }
+    if (!on) a *= 1 - 0.71 * dim;
+    if (on === 3) r *= 1 + 0.7 * e; else if (on === 1) r = Math.max(r * 1.25, 4.2);
+    ctx.globalAlpha = on ? 1 : a; ctx.beginPath(); ctx.arc(SX[i], SY[i], r, 0, TAU); ctx.fillStyle = on === 3 || on === 1 ? C.pop : C.ink; ctx.fill();
+    if (on === 3 || on === 1) { ctx.strokeStyle = C.ink; ctx.lineWidth = 1.2; ctx.stroke(); }
+    if (on === 3) { ctx.beginPath(); ctx.arc(SX[i], SY[i], r + 5, 0, TAU); ctx.stroke(); }
+    RPX[i] = r; HITS.push([SX[i], SY[i], Math.max(r + 5, 11), i, SZ[i]]);
+    if (on === 3) labels.push([SONGS[i].t + ' - ' + SONGS[i].a, SX[i], SY[i], r + 9, 2, 1, -1, true, i, i]);
+    else if (on === 1) labels.push([i < N + NT ? nice(TAGS[i - N]) : FAMS[i - N - NT].name, SX[i], SY[i], r + 7, 2, 1, -1, true, -1, i]);
+    else if (i === hover || i === rowHover) labels.push([i < N ? SONGS[i].t + ' - ' + SONGS[i].a : i < N + NT ? nice(TAGS[i - N]) : FAMS[i - N - NT].name, SX[i], SY[i], r + 8, 2, 1, -1, true, i < N ? i : -1]);
+    else if (on) conn.push(i); }
+  ctx.globalAlpha = 1;
+  // a ring round whatever is under the pointer or hovered in the list
+  [rowHover, hover].forEach(i => { if (i < 0 || lit[i] === 3) return; ctx.beginPath(); ctx.arc(SX[i], SY[i], RPX[i] + 4.5, 0, TAU); ctx.strokeStyle = C.ink; ctx.lineWidth = 1.2; ctx.stroke(); });
+  // Names come in with zoom. At the widest, only what is selected is named. Coming closer names its connections, nearest layer first, until all of them show.
+  { const tz = clamp((zr - 1.08) / 0.95, 0, 1), cap = Math.ceil(tz * conn.length - 1e-6); conn.sort((a, b) => ord[a] - ord[b]); conn.forEach((i, k) => labels.push([nameOf(i), SX[i], SY[i], RPX[i] + 6, 1, 1, i, k < cap, i < N ? i : -1])); }
+  const rank = k => k === 2 ? 3 : k; labels.sort((a, b) => rank(b[4]) - rank(a[4]));
+  const boxes = [[0, 0, W, navH + 4], markBox], kf = reduce ? 1 : 1 - Math.exp(-DT * 7); LSEEN.fill(0); labelHits = []; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.lineJoin = 'round';
+  const leaving_ = node => { const out = []; if (node === active) SONGS[active].g.forEach(t => out.push(N + t)); sel.forEach(s => { if (nodeOf(s) === node) tiesOf(s).forEach(([a, b]) => { if (a === node) out.push(b); }); else if (s.tag != null && node === N + NT + s.f) out.push(N + s.tag); }); return out.map(j => Math.atan2(SY[j] - SY[node], SX[j] - SX[node])); };
+  const gap = (a, b) => { const d = Math.abs(a - b) % TAU; return d > Math.PI ? TAU - d : d; };
+  for (const [raw, x, y, off, kind, al, fid, want, song, node] of labels) { const txt = raw.length > 58 ? raw.slice(0, 57) + '…' : raw, size = kind === 2 ? 14 : 11; ctx.font = '600 ' + size + 'px ' + canvasFont; const w = ctx.measureText(txt).width;
+    const hitAny = c => boxes.some(o => c[0] < o[0] + o[2] && c[0] + c[2] > o[0] && c[1] < o[1] + o[3] && c[1] + c[3] > o[1]), boxAt = (x0, y0) => [clamp(x0, 6, Math.max(6, W - w - 6)) - 4, y0 - size * 0.75, w + 8, size * 1.5];
+    const sideR = [x + off, y], sideL = [x - off - w, y], outward = kind === 2 && x < CX ? [sideL, sideR] : [sideR, sideL];   // a selected name goes on the side of its dot that faces away from the centre, clear of its own lines
+    let tries = [...outward, [x - w / 2, y + off + size], [x - w / 2, y - off - size]];
+    if (kind === 2 && node != null && node >= 0) { /* a selected name goes on the side of its dot with the most room between the lines leaving it */ const ang = leaving_(node); if (ang.length) { const room = d => Math.min(...ang.map(a => gap(a, d))); tries = [[sideR, 0], [sideL, Math.PI], [[x - w / 2, y + off + size], Math.PI / 2], [[x - w / 2, y - off - size], -Math.PI / 2]].sort((p, q) => room(q[1]) - room(p[1])).map(p => p[0]); } }
+    let b = null; if (kind !== 1 || want) for (const [tx, ty] of tries) { const c = boxAt(tx, ty); if ((tx > x && tx + w > W - 4) || (tx + w < x && tx < 4)) continue; if (!hitAny(c)) { b = c; break; } }
+    let show = 1; if (kind === 1) { LSEEN[fid] = 1; LF[fid] += ((b ? 1 : 0) - LF[fid]) * kf; show = LF[fid]; if (show < 0.03) continue; if (b) boxes.push(b); else b = boxAt(tries[0][0], tries[0][1]); }
+    else { if (!b) b = boxAt(tries[0][0], tries[0][1]); boxes.push(b); }
+    if (song >= 0 && show > 0.5) labelHits.push([song, b]);
+    const x0 = b[0] + 4, y0 = b[1] + size * 0.75; ctx.globalAlpha = show; ctx.strokeStyle = C.bg; ctx.lineWidth = kind === 2 ? 4.5 : 3.5; ctx.strokeText(txt, x0, y0 + 0.5); ctx.fillStyle = C.ink; ctx.fillText(txt, x0, y0 + 0.5); }
+  for (let i = 0; i < M; i++) if (!LSEEN[i] && LF[i] > 0) LF[i] = LF[i] < 0.02 ? 0 : LF[i] * (1 - kf);
+  ctx.globalAlpha = 1;
+  // Thin the sphere, with a soft edge, where it passes behind the menu.
+  ctx.save(); ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = '#000'; ctx.shadowColor = '#000';
+  ctx.shadowBlur = 12 * dpr; ctx.globalAlpha = 0.6; navBoxes.forEach(b => ctx.fillRect(b[0], b[1], b[2], b[3]));
+  ctx.restore();
+}
+
+// ---- pointer: drag to turn, scroll or pinch to come closer. Tap a song to select it; tap a subgenre or a genre to pick it (the same as picking it in the menu); tap empty space to let a song go.
+function hit(e) { const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; let best = -1, bz = -9;
+  for (const [hx, hy, hr, i, z] of HITS) if (Math.hypot(hx - x, hy - y) <= hr && z > bz) { bz = z; best = i; }
+  if (best < 0) for (const [i, b] of labelHits) if (x >= b[0] && x <= b[0] + b[2] && y >= b[1] && y <= b[1] + b[3]) { best = i; break; }
+  return best; }
+let drag = null; const ptr = new Map();
+const pinchDist = () => { const a = [...ptr.values()]; return Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]); };
+const freeCam = () => { if (tw) tw.cam = false; nudge = null; };
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, [e.clientX, e.clientY]); drag = { x: e.clientX, y: e.clientY, yaw, pit, moved: ptr.size > 1, pinch: ptr.size === 2 ? pinchDist() : 0, z0: zoom }; cv.classList.add('grabbing'); });
+cv.addEventListener('pointermove', e => { if (ptr.has(e.pointerId)) ptr.set(e.pointerId, [e.clientX, e.clientY]);
+  if (drag && ptr.size === 2 && drag.pinch) { freeCam(); zoom = clamp(drag.z0 * pinchDist() / drag.pinch, ZMIN, zmax()); drag.moved = true; return; }
+  if (drag) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 6) drag.moved = true; if (drag.moved && !drag.pinch) { freeCam(); keep = false; yaw = drag.yaw + dx * 0.0065; pit = clamp(drag.pit + dy * 0.0055, -1.4, 1.4); hover = -1; } return; }
+  if (e.pointerType === 'mouse') { hover = hit(e); cv.classList.toggle('point', hover >= 0); } });
+cv.addEventListener('pointerup', e => { ptr.delete(e.pointerId); if (!drag) return; const was = drag; if (ptr.size) return; drag = null; cv.classList.remove('grabbing');
+  if (!was.moved) { const i = hit(e); if (i < 0) dropSong(); else if (i < N) focusSong(i); else if (i < N + NT) choose(tagFam[i - N], i - N); else choose(i - N - NT, null); } });
+cv.addEventListener('pointercancel', e => { ptr.delete(e.pointerId); drag = null; cv.classList.remove('grabbing'); });
+cv.addEventListener('pointerleave', () => { if (!drag) { hover = -1; cv.classList.remove('point'); } });
+cv.addEventListener('wheel', e => { e.preventDefault(); freeCam(); zoom = clamp(zoom * Math.exp(-e.deltaY * 0.0012), ZMIN, zmax()); }, { passive: false });
+$('in').addEventListener('click', () => { if (tw) tw.cam = false; nudge = clamp((nudge || zoom) * 1.4, ZMIN, zmax()); });
+$('out').addEventListener('click', () => { if (tw) tw.cam = false; nudge = clamp((nudge || zoom) / 1.4, ZMIN, zmax()); });
+
+let last = 0;
+function frame(ts) { const dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts; DT = dt;
+  if (active >= 0 && grow < 1) grow = Math.min(1, grow + dt / 1.2);
+  if (tw) { tw.t += dt; const c = io(clamp(tw.t / tw.pd, 0, 1));
+    if (tw.cam) { yaw = tw.y0 + (tw.y1 - tw.y0) * c; pit = tw.p0 + (tw.p1 - tw.p0) * c; zoom = Math.exp(Math.log(tw.z0) + (Math.log(tw.z1) - Math.log(tw.z0)) * c); }
+    restZ = Math.exp(Math.log(tw.r0) + (Math.log(tw.r1) - Math.log(tw.r0)) * c);
+    markT = tw.m0 + ((panelOpen ? 1 : 0) - tw.m0) * c; if (subMove && subMove.tw === tw) subMove.p = c; lastTw = tw; lastC = c;   // the side menu, wordmark, subgenre row and lines make their change over the same stretch, with the same easing
+    if (tw.t >= tw.pd) tw = null; }
+  else { const k = reduce ? 1 : 1 - Math.exp(-dt * 8), mg = panelOpen ? 1 : 0; markT = Math.abs(mg - markT) < 0.001 ? mg : markT + (mg - markT) * k; }
+  if (nudge) { const k = reduce ? 1 : 1 - Math.exp(-dt * 6); zoom = Math.exp(Math.log(zoom) + (Math.log(nudge) - Math.log(zoom)) * k); if (Math.abs(Math.log(nudge / zoom)) < 0.003) { zoom = nudge; nudge = null; } }
+  // drift: a slow turn at rest, none while something is hovered, picked or moving
+  if (!reduce && !drag && !tw && hover < 0 && rowHover < 0 && active < 0 && !sel.length) { idle += dt; if (idle > 0.6) yaw += dt * 0.07; } else idle = 0;
+  stepSubs(dt); stepLines(dt); placePanel(); placeMark(); draw(); requestAnimationFrame(frame); }
+colors(); resize(); render(); requestAnimationFrame(frame);
+window.addEventListener('resize', renderBar);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { renderBar(); resize(); });   // measure the bar again once its own font is in
+window.__g = { choose, focusSong, dropSong, skip: () => { if (tw) tw.t = tw.pd; }, clear: () => { sel.length = 0; active = -1; }, tagFam: t => tagFam[t], big: () => TAGS.map((t, k) => [k, SONGS.filter((s, i) => has[i].has(k)).length]).filter(x => x[1] >= 2).sort((a, b) => b[1] - a[1]).map(x => x[0]),
+  seen: t => { const top = nav.offsetHeight; let n = 0, o = 0; SONGS.forEach((s, i) => { if (has[i].has(t)) { n++; if (SX[i] < 12 || SX[i] > W - 12 || SY[i] < top + 6 || SY[i] > H - 12) o++; } }); return [n, o, TAGS[t], +zoom.toFixed(2), Math.round(SX[N + t]), Math.round(SY[N + t])]; }, zoom: z => { zoom = z; }, find: name => SONGS.findIndex(s => s.t === name), tag: name => TAGS.indexOf(name), fam: name => FAMS.findIndex(f => f.name === name), screen: i => [Math.round(SX[i]), Math.round(SY[i])], N, NT,
+  geo: () => [+CX.toFixed(1), +CY.toFixed(1), +Rpx.toFixed(1), +OX.toFixed(1), +OY.toFixed(1), nav.offsetHeight, +markT.toFixed(3), +zoom.toFixed(3), +yaw.toFixed(3), +pit.toFixed(3), W],
+  state: () => ({ zoom: +zoom.toFixed(3), yaw: +yaw.toFixed(2), tw: !!tw, markT: +markT.toFixed(3), active, sel: JSON.stringify(sel.map(s => ({ f: s.f, tag: s.tag, lines: +s.lp.toFixed(3) }))), leaving: leaving.map(L => +L.lp.toFixed(3)), names: [...LF].filter(v => v > 0.5).length }) };
+})();
+</script>
+</body>
+</html>
