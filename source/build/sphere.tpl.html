@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GENRE</title>
+<meta name="claude:search" content="GENRE is an interactive globe of 99 songs drawn as equal dots on a slowly turning sphere, with lines joining songs that share a genre tag. A bar across the top lists genre families, each opening a small menu of its subgenres, and an All menu lists every tag. Picking one or two highlights every song that carries them, zooms in, names the songs and lists them in a side panel. Each song's card opens it in Spotify, Apple Music or Tidal and remembers the listener's choice. A music map, listening constellation or node-graph globe.">
+<style>
+/* Layout: the sphere fills the stage; a square-cornered genre bar is fixed to the top; the wordmark sits bottom left; the song list is a panel on the right (a bottom sheet on phones). */
+:root{color-scheme:light;--bg:#BBBEC6;--ink:#1C1A17;--pop:#B5EF9D;--muted:#4A4B4E;--line:#9B9DA4;--row:#AEB1BA;--ink2:#34312c;--bw:1.5px;
+--sans:"LT Superior",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+/* chosen in the type tester: both menus and the sphere in LT Superior, Semibold, tracking -2% */
+--mw:600;--mwl:500;--mwh:700;--mt:-.02em;--pw:600;--pt:-.02em}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.35;-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit;border-radius:0}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.app{height:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr);overflow:hidden}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+<style>
+.stage{grid-column:1;grid-row:1;position:relative;min-height:0;min-width:0;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+canvas.grabbing{cursor:grabbing}
+canvas.point{cursor:pointer}
+.mark{font-family:"Nouvelle Grotesquerie",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;position:absolute;left:20px;bottom:14px;margin:0;font-size:calc(clamp(2.25rem,6vw,4.5rem) * var(--gs,1.05));font-weight:400;white-space:nowrap;letter-spacing:-0.005em;line-height:.74;pointer-events:none;user-select:none;z-index:1}
+.nav{font-family:var(--top,var(--sans));position:absolute;left:20px;top:0;right:20px;z-index:2;pointer-events:none}
+.bar{display:flex;width:max-content;max-width:100%;height:42px;overflow:hidden;padding-right:var(--bw);pointer-events:auto}
+.mains{display:flex;flex-wrap:wrap;height:42px;overflow:hidden;min-width:0}   /* families that do not fit wrap out of sight; All still lists them */
+.cell,.sub{flex:none;display:inline-flex;align-items:center;margin-right:calc(var(--bw) * -1);background:transparent;color:var(--ink);border:0;box-shadow:inset 0 0 0 var(--bw) var(--ink);font-weight:var(--mw,600);letter-spacing:var(--mt,.05em);text-transform:uppercase;cursor:pointer;white-space:nowrap}
+.cell{height:calc(42px + var(--bw));margin-top:calc(var(--bw) * -1);padding:var(--bw) 15px 0;font-size:.8125rem}   /* pushed up by one line width so the top edge is hidden: the bar hangs from the top of the screen */
+.sub{height:32px;padding:0 11px;margin-bottom:calc(var(--bw) * -1);font-size:.75rem}
+.cell:hover,.sub:hover,.opt:hover{background:rgba(28,26,23,.1)}
+.cell[data-on],.cell[data-on]:hover,.cell[aria-expanded="true"],.sub[data-on],.sub[data-on]:hover,.opt[data-on],.opt[data-on]:hover{background:var(--ink);color:var(--bg)}
+.cell:focus-visible,.sub:focus-visible,.opt:focus-visible{outline:2px solid var(--ink);outline-offset:-5px}
+.cell[data-on]:focus-visible,.sub[data-on]:focus-visible,.opt[data-on]:focus-visible{outline-color:var(--bg)}
+.subs{display:flex;flex-wrap:wrap;width:max-content;max-width:100%;margin-top:calc(var(--bw) * -1);padding:0 var(--bw) var(--bw) 0;pointer-events:auto}   /* every subgenre shows; the row wraps onto more lines when the stage is narrow */
+/* a family's subgenres unfold one box after another, each from its top edge down, and fold back in reverse: driven from the script so they keep step with the side menu and the sphere */
+.drop{position:absolute;top:calc(42px - var(--bw));left:0;right:0;max-height:calc(100vh - 62px);overflow-y:auto;background:var(--bg);box-shadow:inset 0 0 0 var(--bw) var(--ink);pointer-events:auto}
+#all-btn,#all-btn[aria-expanded="true"]{background:var(--pop);color:var(--ink);margin-left:calc(var(--bw) * -1)}   /* overlaps the last family's edge, so that line is single like the others */
+#all-btn:hover{background:#a4e08a}
+#all-btn:focus-visible{outline-color:var(--ink)}
+.drop .cols{columns:190px;column-gap:0;padding:4px 0 6px}
+.drop .fam{break-inside:avoid;padding-bottom:10px}
+.opt{display:block;width:100%;padding:7px 15px 7px 27px;background:transparent;color:var(--ink);border:0;text-align:left;font-weight:var(--mwl,500);font-size:.8125rem;letter-spacing:var(--mt,.05em);text-transform:uppercase;cursor:pointer;white-space:nowrap}
+.opt.head{font-weight:var(--mwh,700);padding:10px 15px}
+</style>
+<div class="stage" id="stage">
+<canvas id="c" role="img" aria-label="A sphere of 99 dots, one per song, with lines joining songs that share a genre. Use the genre bar to list the songs."></canvas>
+<h1 class="mark" id="mark">GENRE</h1>
+<nav class="nav" id="nav" aria-label="Genres">
+<div class="bar"><div class="mains" id="mains"></div><button class="cell" id="all-btn" type="button" aria-expanded="false">All</button></div>
+<div class="subs" id="subs" role="group" aria-label="Subgenres" hidden></div>
+<div class="drop" id="drop" hidden></div>
+</nav>
+
+</div>
+
+<style>
+.panel *{letter-spacing:var(--pt,0em)}   /* on every element, so the tracking scales with each text size */
+.panel{grid-column:2;grid-row:1;width:min(380px,40vw);border-left:1px solid var(--ink);display:flex;flex-direction:column;min-height:0;background:var(--bg)}
+.ph{display:flex;align-items:flex-start;gap:12px;padding:16px 16px 14px 20px;border-bottom:1px solid var(--line)}
+.ph h2{margin:0;font-size:1.125rem;font-weight:var(--pw,600);letter-spacing:calc(-0.01em + var(--pt,0em));text-wrap:balance}
+.ph p{margin:2px 0 0;font-size:.8125rem;color:var(--muted)}
+.ph p:empty{display:none}
+.ph div{flex:1;min-width:0;padding-top:4px}
+.close{flex:none;width:34px;height:34px;display:grid;place-items:center;background:transparent;border:0;cursor:pointer}
+.close:hover{background:var(--ink);color:var(--bg)}
+.close:focus-visible,.tag:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.pb{flex:1;min-height:0;overflow-y:auto;padding:0 20px 24px}
+.card{margin:16px 0 4px;padding:14px;border:1px solid var(--ink);display:flex;flex-direction:column;gap:4px}
+.card .ctitle{font-size:1.0625rem;font-weight:var(--pw,600);overflow-wrap:anywhere}
+.card .cartist{color:var(--muted);overflow-wrap:anywhere}
+.card .acts{margin-top:10px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.card .svc{display:flex;flex-wrap:wrap;align-items:center;gap:22px;margin-top:8px}
+.card .svc a{display:grid;place-items:center;color:var(--ink);text-decoration:none;transition:transform .18s cubic-bezier(.3,.7,.3,1)}
+.card .svc a:hover,.card .svc a:focus-visible{transform:scale(1.16)}   /* comes forward a touch, ready to be picked */
+/* the services' own marks, from files the artist supplied with only their background boxes removed; drawn in the page's ink */
+.ico{display:block;height:var(--h,22px);aspect-ratio:var(--ar,1);background:currentColor;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
+.ico-spotify{--m:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAANCUlEQVR42u2da4xdVRXHf+feaWdKaQtFaYsMAy2PFtuqURSUh0ZMQEGoxJLUVGMqGB/RipKoX4zEyAeN0RCeBk3AgmiChg9GE4GARFBqW6S00CqlQB8DtpaZdjrt3HuOH/badLnZ53XvOfcxc09y0vb2vPZae6/Hfz12QHuPipx1IHL+bwhYAiwFFgOnAwuAk4CZwHS5FyAEjgKHgH3AHuAl4HlgM7AV2Ok8PwCqcm/YLgIEbXpnRQiuB34acCFwCfA+4ExgdkHvHAH+BawHHgOeAF52JkIg3xMxSQ874/SxEFgLPAqMyeD1GQI1Oetyhp7r9PX2Onuf7/oxeeda+QZ9VNs0MVtG+D7gk8DvRGRowtSAiQyEzntaxkzIO/T/HZJvuUq+bVIxQhP+OOCLwCaHABMJM7WsM1TM1r9vkm+cGTOGrpz1fcB1wAtqoPU2ED2NGXX12wvA9WpFdNVq0DPmcuBpR8TUO4DocWfdEVHrZQxdsRr0rD8FuKeLCJ/GiHtkTB27Girq758GdqmBdBPhfYyw378bWBkz5o4QOQPArY5yjSbJqcdyq4y1I0RSn7Lnn+xScdOIWHpS+Q997Sb+RbI8J9usT1sNe2TsbWGCfeGngMNq5kdT5LRjPSw0aCkT7ItWKzu+PoWIH3nGvLpVTNDEnwxWTpFWUulMsA9e4YBe0RQ/NUi4oiwmWHPrQyL3esT3M2FcaFSoiVpRAZK9U1jmZ9UJeyV4VIizZuGFfuDvU9DaadQ6elpo1jRsYWXZbVPIzi/KT7i9WX1QVbZ+j/iNMeGaNH0QpMj9twHPyp8dBUB1+GFj3f8Blsmf5An+W46t68n9pvXBurxWkb3w0hKIHypQa8Jz1jxBeDfInnRv0bHkophwaVYm2JSRacAzTTDAJXQ7wo81hzlhGxnwT6FpxRX7fZ7ZXwM+DywXImZZOprwQYL5dRCTOLUXeBV4A5MwdQQYBv4r19XF4QvVdw2obzkBmC+DGsLkDw2KrjoJmJvw3dZet8QISo6V1EUPfBa4W2he8ynhQAVWnhNnIkpRvJbo7mAngBcxGWnPAlswiVG7hQFHSoRLZgtzhoCzgHPlPEt+T2JIpSSFHMhEe6dMLHwJYHY1XJdR9ITOUtsE3AJci8lqq2Zw8Pqcs5rx9N2XNpNnA++WmXg7sEFB6XpMEyV4+paW1yX5BoEs6eeUDE8j/iHgezLD4pagJVIrlnyg9Jj7bt9xBrAK+AXw75gIWFgQTBGKJJjmo4HlyCcyYD2WOSOYXE73OVWfsqEzsjYqiinuMQBcDPxIRGdUcFaHvf8K3yqw4uIhtQzTvLwb5Z7+LnbQKmrS6GMa8FFZGfsKYsSE0PYh1yTVaOeYR777RM84Jpu5Mom8Y62X9DEf+DomzT1qIhAVqjDmkKa9feHaDJiPfchrwJwGUtzjZLRPCVc811dT7itK9AXqmXpVXMux7I+oAR1hafsNLYbsDH4sg/WjuXhqygpwZW61TbO5WcYEnlWx0kkyDnNaQ4/bFWA/ahDYJoooSvlY65x9TczOfsVZXXxRjxnMyZhKl3nCxPniOM2R3+2kmIGpgrF+xZhyzF4D9gOjwCvA6/LbLgG+DidYZYFDsLxK3N47DfgycJOYuFEGJttrxoGzgVfsDasENMri+dqPPgB8WNxs3zFdXrJM7O+lwCJMjuWskmb+EWHEq+L4bRHZvQVTshTG4F55K2Oq6p73Ag/LmLKY2ZbGnwHusz/emRPzty/fL7pjEXA8cA6wBrhfCJBmliWBcUmn774kMXBEmHA/8BXgPTKDXaLmiWAFsvq1/qzl0AN3aStoQwOx3tAZ4K6YD6i1EK30oa1xRNkG/ByTyTDX489kse6sDjxVedVhRn9gg33HaeJURQ0QJ/QMcKKkMqOiSpR8q3wY+BVwpegevSoqGYoc54joy0JD+/8jQnsua5D47kPDBhkYZsD73ThBWABz42rGtgPf5/+L9+IYYVfAoCjWrHS011wO8M0WRL3CEvH5WgFBGV+Z0kGBj9/lEU3WIrI64IacNLTXfSsQOfiFHNh/Vgg2zFBRckSsqRFR6JHECEaEoNYBmi3LPBB5bf89kGJtaNM4yPnt1vavAfcCPxTDwj3OB/6YwwrSltDdAfBnwT3CJmGFSD3Y/YjXZWlvxVSvbxf7fZ/Y7eMxfkOcCTgggZcTZfmfISbvOYL7D3omU17c3411jIrf84AEjmYBVwPfEQswysnkCvBIIPDzuU0ywH35DuAp4C+YQrftMtOzVO0HzkyKHKcpzV7vF4YsB84DPii+yCzPZMnCDF/Q6bBMgiBm/FnptRWVbhg2Id+tzLwZuMCxJFyXXsMDjcQIND6UFfc/RczNO2QyNIL7+1DiiQbpFqo0RkYLsH5GgPfHBGNaHRtwMajAs0IuAn7iCcJM5LBiijAiRlHmUzMZYDc5sYGgQ6FmVy8ch2lR8KBDh1ZlUYyDafMSNSl+zlfiIOsMraZAyvqMg6IbQTrjcP8lwI/FYGhWxOSZwIUw4IIYBrjioFLyLO/LKfYCj5O1QOLcwx67vXAGWGi0v8FB12TANwPflefU1OBqnntmilI8VVzx08WuH5JnDci/+1XswfoFhzF9ft4QM/ZlwaD2YBIEmoGfrVKvKUbcIODdjIL9pDf9oEAUwfFNmJ/WLLsC04PHnWFnC2R7vsDSCyUWUFQZT01wmJcE8VwP/EP8jYMekC2tQ1agEtTA5PLcLDhRWPAqPhiIKTSvAVvWtWmPCsT6J/FePyLxgiUxxPYRwpcoFnkY7s5a37FbmPEo8IgTtwhU1lqUkRG3SgCmiJVgaTaMOGLNlh2FGfGaWonNmDQmFHqu2Qj8ANMOjRyIpzVlB5weGFEB9NqCQBFFPXTCQTTbCUnHNWWyrQa+Kis/CyN02k4RStnS+uGKwAbkDMklWSHVNjphceamZogF0G7B5K3+VDCkuoIcgpSSLQoQQQA7KqKsWnn4REdSXUBcjYArzrJ6x6h3vx2T87NR9NfZanbayTRdfpsr3n5UoCJ+vqiATNZIVNkxh7zROBffsXjWibw1weC3BfoEbwZkArHFNwtaGBUgMsIMS/l1sb6GxYbfJbb9fmsZxBwnYtJYZokfMQi8Q2z2WTG4OxlEoYt47sSkJe4U2Hu1mNBFmKGWxqPAMrs012MyBZp9gXv/AUydwLNybhWds1sITkFFECeLQ7dUxMR5mG67/TmZEVfvQIE+gH3ORm2R3VlAKapdVlsxibsXC2HIkBybtUbAvTaJIIswtQDrVD8jjcHUc6TM1EsoYb1Lf+yqJuWblbkbYtoNV0tMXQ88BR/ucQKm3vkBB35vR3cvS+NV+gMHc+S1JD30ao7l2ifpgKQE3biV0BezAuICOnGp50PAtzF5Qa1mhM6tHXTT0x9vsioyEj3i4u4uoYMSC+LiypV88YDjMMWIm1rYaPAtybl9KuH0QYkUNeKQ1WXwHxDlMl39HsYgovPEojlFLLHjxbKxwOAMwZR0xaRFQw8IGroTkwc67AnqW0bUnWRhix+NAb/EJGR9DhNcX9gCHwhMr+o3s6MtA4bEMRhoMMiMoJJXYrqFaPFm9wFYJtbJaZiS0ukFDGpUGLEZ09HlbwK8HUxJwg3U3gWI7rpRxFO1hPb+OjN6sXxzpZESpTQxdBT4A/AbWd5jORK24rLhJnIm5L4K/Frs9/kp7end/P8VlNOQKrZEKW+RXiOoaN1DuLAkb9t97n4xRS9zzFYfI2zG9CMlRMISi/T0B2zJUKaaFYVsFxqqcSP9+waS29PbdgJ3FqyUU8tUGynU7pbTl/e5DfiSmvGuGNpacGs2S8vr0wq1AzHPXmxyFXRLV/SNSiRY0O1nBRPfzv4dQtvERDTLmTWTvE+Qy4i/ijm6rQRk2L5nTZaYQlHtarqJEWFCR9zS29W0umFTJ3e3KrNJx8ca7ZrVa1nWPPHvSyJ+r2kfpTftWy4BKPLu2Gc5dk2vbWV5bSvJ2Lj19h4TchP/jiIyKXqti9vcurjXvDs/1jNcZPNuX/v68V77+sT29ReWtcNSbwOHZDQ2asV+Mr0tTNq4hUkcE3qb+Jj0l7bspNTbxuqYrd/Xzo3c9kzRjdwu7pTd9KbaVoZPdcJWhr7NPG+bApt53tZJm3n6tnZdybFczN52tvQ2dC4iYnZvp2/onLSl+fou39L8492ypXncauiTbIBtJXUmLytr4nqlYDt+1mdZDTMxOTmbPAqu1cyIq6B8JiVviG5uiq1N16swCaqHEmKzZdQS++rUxoDfyzf1JWTOMdkYAaaKZS2mmn0sYaZm7Zbo68Lou35M3mmbztIuwgdt3EghcmKkQwJ3X4KpnToTf7VNI8cIpjnT05jc/Ccw2ck4dWN5Wxh3JQN8vR58PRuGOJbWvhjTB24Bpl53JiaLraKC3UdFpO0XmGAHJt1+MybVcGfMikxr3lHq8T8AQ2Wfc0NxzQAAAABJRU5ErkJggg==);--ar:96/96;--h:28px}
+.ico-apple{--m:url(data:image/png;base64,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);--ar:71/96;--h:26px}
+.ico-tidal{--m:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJAAAABgCAYAAADy1PuhAAADuklEQVR42u2dSW7bQBBFi46ukPskuZQRwOmWtUninRPfVoKUhZoOQZCiKbK7qprvA4SH1WOj6lNDDSJ5tEs//4rIn97/PKhlfRWRN/jLqemABhG5pCt0bqJxwv9UEX90wv8O/5zAT+m6pP9Zz4SWLQ7wH+AvE/n7BHzsZMBxIIga484Jv0Lkd4Pn3LmB88hNWOMPzvmjN/4p5+lf1jJhKnM98Xs8/0nn6V/WMmHKebzwuzv/uZFvLRPmOo9lfo/nPzvyrWXCXOexyu/u/JdGvnYmLHUeS/wez39x5GtnwtS7FS/87s5/7cgvnQnwKzvR2pFfOhPgV+LPHfm5MwF+ZSfKHfm5MwF+Jf7Skb92JsCv7ESlI3/tTIBfiV878pdmAvzKTqQd+UszAX4lfmuRPzcT4FfkbwxG/txMgF+HvxkqQ7UU+R/JBMuZO8Z/qIh/0bfSFjLBcube4j84548iIp/k2nrzKNfiaw9dBw+J9Wv6/Uu6GfjL8n8Tkc+7FFVe1WYr/Hr8IvK/h8idhTp+BHvn/3GrRsb6i7g48CI0wF+Mf99/Eb0zngnnkcOHX5e/yVXqWSJzm4ylqvBPO0+To9i8dObCb+xLVWuZcJw5HAB+I2Udaxef585ca5lcE/9dhWVWCpriCgVZAX690lbNksq4YklogF+nuF6rqDtmKEoP8Ou195RsK4kZ22IC/DoNhqUa22KBxrwAv16Lc87W2liwNTjArzNkIVdzf3Q+XGHPcAi98SKR8S6b419twFFkwNQm+VcZsRYZcbd5/ruHPEaGbMJ/75jfyJhf+O8dNB4Z1A3/XCey7DwfyeSjw1UNXvkHncjTso+xZTHP8Otkwm8R+eV4XVLwkrkj/D9F5CUnf65DOcm1Ae0x/d02o3lTIz7Vnv935+cvD+nyFDBDj2B3jwCn5+9et94EeHyUIWMfQxycOhFi3xny6DxuvgpA7NtCFTsPToSq2neGnDoPToTzuN53hipxHpwI5/HVmIfqdB6cCOexPZwAbcN5cCKcBydCFezbQtt2HpwI58GJcB5/+8KQseDxtO8MiW7RuIjeOOI1nIiid8XgaeTad2bdecac6KWzg8t1BnvWhVxCSxMg8AhDaw4U4EU0Mj3RnbfxFX+QGPggEdXiRDgPToTz4ESUcyBnToTz4EQ4D6po3xaq24lwHpwI50Eb2LeF6nIinAcnYrwL2vC+LeTLiXAeVOe+LcS+LVSxE+E8aJYTtW1Cp3T1p9QjNOlETw73nSFjTvQqIm84z7j+AWrcvQU57n84AAAAAElFTkSuQmCC);--ar:144/96;--h:20px}
+.card a.open:hover{background:var(--ink);color:var(--bg)}
+.card .svc a:focus-visible{outline:2px solid var(--ink);outline-offset:5px}
+.card .chg:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.card .now{display:inline-flex;gap:8px;align-items:baseline;font-size:.8125rem;color:var(--muted)}
+.card .chg{padding:0;background:none;border:0;color:var(--muted);font-size:.8125rem;text-decoration:underline;cursor:pointer}
+.card .chg:hover{color:var(--ink)}
+.card a.open{display:inline-flex;gap:6px;align-items:center;padding:7px 12px;background:var(--pop);color:var(--ink);border:1px solid var(--ink);text-decoration:none;font-weight:var(--pw,600);font-size:.875rem}
+.card a.open:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.card .lbl{margin-top:14px;font-size:.75rem;font-weight:var(--pw,600);letter-spacing:calc(.05em + var(--pt,0em));text-transform:uppercase;color:var(--muted)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tag{background:transparent;border:1px solid var(--ink);padding:4px 9px;cursor:pointer;font-size:.8125rem}
+.tag:hover{background:var(--row)}
+.tag[data-slot="0"]{background:var(--pop)}
+.tag[data-slot="1"]{background:var(--ink);color:var(--bg)}
+.sec{display:flex;align-items:center;gap:8px;margin:20px 0 2px;padding:5px 8px;background:var(--pop);color:var(--ink);border:1px solid var(--ink);font-size:.75rem;font-weight:var(--pw,600);letter-spacing:calc(.05em + var(--pt,0em));text-transform:uppercase}
+.sec[data-slot="1"]{background:var(--ink);color:var(--bg)}
+.rows{list-style:none;margin:0;padding:0}
+.rows li{display:flex;align-items:stretch;border-bottom:1px solid var(--line)}
+.rows li:hover,.rows li.on{background:var(--row)}
+.rows .pick{flex:1;min-width:0;display:flex;align-items:baseline;gap:12px;padding:10px 6px;background:transparent;border:0;text-align:left;cursor:pointer}
+.rows .pick:focus-visible,.rows .go:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.rows .n{flex:none;width:2ch;color:var(--muted);font-size:.75rem;font-variant-numeric:tabular-nums}
+.rows .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.rows .title{font-weight:var(--pw,600);overflow-wrap:anywhere}
+.rows .artist{color:var(--muted);font-size:.8125rem;overflow-wrap:anywhere}
+.rows .go{flex:none;display:flex;align-items:center;padding:0 10px;color:var(--muted);text-decoration:none;font-size:.8125rem;white-space:nowrap}
+.rows .go:hover{color:var(--ink);text-decoration:underline}
+/* Fonts shipped beside the page in fonts/: LT Superior for the menus and the sphere, Nouvelle Grotesquerie for the wordmark */
+@font-face{font-family:"LT Superior";font-weight:400;font-style:normal;font-display:swap;src:url(fonts/lt-superior-400.otf) format("opentype")}
+@font-face{font-family:"LT Superior";font-weight:500;font-style:normal;font-display:swap;src:url(fonts/lt-superior-500.otf) format("opentype")}
+@font-face{font-family:"LT Superior";font-weight:600;font-style:normal;font-display:swap;src:url(fonts/lt-superior-600.otf) format("opentype")}
+@font-face{font-family:"LT Superior";font-weight:700;font-style:normal;font-display:swap;src:url(fonts/lt-superior-700.otf) format("opentype")}
+@font-face{font-family:"Nouvelle Grotesquerie";font-weight:400;font-style:normal;font-display:swap;src:url(fonts/nouvelle-grotesquerie-400.woff2) format("woff2")}
+@media (max-width:760px){
+.app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+.nav{left:0;right:0}
+.panel{grid-column:1;grid-row:2;width:auto;max-height:48vh;border-left:0;border-top:1px solid var(--ink)}
+.ph{padding:12px 12px 10px 16px}.pb{padding:0 16px 20px}
+.mark{left:16px;bottom:10px}
+}
+</style>
+<aside class="panel" id="panel" aria-label="Highlighted songs" hidden>
+<div class="ph"><div><h2 id="ph-title"></h2><p id="ph-sub"></p></div><button class="close" id="close" type="button" aria-label="Close"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1l10 10M11 1L1 11" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button></div>
+<div class="pb" id="pb"></div>
+</aside>
+
+</div>
+<script>
+(() => {
+const SONGS = __SONGS__;   // {t: title, a: artists, id: Tidal track id, g: [tag indexes]}
+const TAGS = __TAGS__;     // every genre tag, as the source lists them
+const FAMS = __FAMS__;     // families for the top bar: {name, tags: [tag indexes]}
+const N = SONGS.length;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const io = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;   // slow start, slow finish
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const WORD = { 'r&b': 'R&B', uk: 'UK', idm: 'IDM', mpb: 'MPB', 'lo-fi': 'Lo-Fi' };
+const nice = s => s.split(' ').map(w => WORD[w] || w.split('-').map(p => p.charAt(0).toUpperCase() + p.slice(1)).join('-')).join(' ');
+
+// Even spread of points over the sphere, handed to the songs in a fixed shuffled order so position carries no meaning.
+const GA = Math.PI * (3 - Math.sqrt(5));
+const slots = Array.from({ length: N }, (_, i) => { const y = 1 - 2 * (i + 0.5) / N, r = Math.sqrt(1 - y * y), ph = i * GA; return [Math.cos(ph) * r, y, Math.sin(ph) * r]; });
+let seed = 20261209; const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+const perm = slots.map((_, i) => i); for (let i = N - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [perm[i], perm[j]] = [perm[j], perm[i]]; }
+const P = SONGS.map((_, i) => slots[perm[i]]);
+
+// A song belongs to every tag it carries, and through its tags to one or more families.
+const tagFam = []; FAMS.forEach((f, k) => f.tags.forEach(t => { tagFam[t] = k; }));
+const has = SONGS.map(s => new Set(s.g));
+const inFam = SONGS.map(s => new Set(s.g.map(t => tagFam[t])));
+const matches = (i, s) => s.tag == null ? inFam[i].has(s.f) : has[i].has(s.tag);
+const songsOf = s => SONGS.map((_, i) => i).filter(i => matches(i, s));
+const label = s => s.tag == null ? FAMS[s.f].name : nice(TAGS[s.tag]);
+
+// Lines join each song in a set to its two nearest neighbours in that set.
+function arcPts(a, b) { const om = Math.acos(clamp(dot(a, b), -1, 1)), so = Math.sin(om), S = Math.max(3, Math.ceil(om / 0.1)), out = [];
+  for (let k = 0; k <= S; k++) { const t = k / S; if (so < 1e-4) { out.push(a); continue; } const w1 = Math.sin((1 - t) * om) / so, w2 = Math.sin(t * om) / so; out.push([a[0]*w1 + b[0]*w2, a[1]*w1 + b[1]*w2, a[2]*w1 + b[2]*w2]); }
+  return out; }
+function web(idx, ok) { const set = new Set(), out = [];
+  idx.forEach(i => idx.filter(j => j !== i && ok(i, j)).map(j => [dot(P[i], P[j]), j]).sort((x, y) => y[0] - x[0]).slice(0, 2).forEach(([, j]) => { const key = Math.min(i, j) + '-' + Math.max(i, j); if (!set.has(key)) { set.add(key); out.push(arcPts(P[i], P[j])); } }));
+  return out; }
+// At rest: each song to its two nearest songs that share at least one tag with it.
+const REST = web(SONGS.map((_, i) => i), (i, j) => SONGS[i].g.some(t => has[j].has(t)));
+const arcCache = {};
+const arcsOf = s => { const k = s.f + ':' + s.tag; return arcCache[k] || (arcCache[k] = web(songsOf(s), () => true)); };
+
+// ---- state
+let sel = [];           // up to two picks, one per family: {f, tag}; tag null means the whole family. Slot 0 = Pop, slot 1 = Slate
+let active = -1;        // the selected song
+let grow = 0;           // 0..1, how far the selected dot has grown
+let hover = -1, rowHover = -1;
+let allOpen = false;    // the All menu
+// The wordmark, as chosen in the type tester: its size (against the base size) and its gap below the sphere at rest (as a share of the sphere's radius).
+// It shrinks and sits a little lower while the right menu is open.
+const MARK = { rest: { size: 1.05, dist: 0.19 }, open: { size: 0.5, dist: 0.27 } };
+let subR = 0, subMove = null, subKey = '';   // how far the subgenre row is unfolded (0 to 1), and the move it is making, if any
+let focus = null;       // the picked family whose subgenres run under the bar
+let yaw = -0.6, pitch = 0.35, vy = 0, vp = 0, DT = 0, NOW = 0;
+let zoom = 1, spd = 0.07;
+let tw = null;          // the motion in progress
+const Z_SONG = 1.75, Z_GENRE = 1.3, DRIFT = 0.07, DRIFT_HOVER = 0.012, DRAW = 1.6;
+const lab = new Float32Array(N), placed = new Uint8Array(N);   // name opacity, and whether it was placed last frame
+let labelHits = [];
+let markT = 0, markKey = '';   // how far the wordmark is between its resting state (0) and its right-menu-open state (1); it travels with the sphere's own move
+let markBox = [0, 0, 0, 0], navBoxes = [];   // where the wordmark and the menu sit on the stage (song names avoid both)
+let W = 0, H = 0, R = 100, cx = 0, cy = 0, baseR = 100, cxT = 0, cyT = 0, baseRT = 100, laid = false, dpr = 1, C = {};
+
+// One motion for every change of view. The sphere turns to face `dir` (if given) and moves to the new zoom at the same time,
+// and its centre slides over for the panel during the same move. With no `dir` it only zooms.
+function go(dir, zoomTo, c0) {
+  vy = vp = 0;
+  let dy = 0, dp = 0;
+  if (dir) { dy = Math.atan2(-dir[0], dir[2]) - yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); dp = clamp(Math.atan2(dir[1], Math.hypot(dir[0], dir[2])), -1.5, 1.5) - pitch; }
+  if (reduce) { yaw += dy; pitch += dp; zoom = zoomTo; tw = null; markT = panelOpen ? 1 : 0; return; }
+  const ang = Math.hypot(dy * Math.cos(pitch), dp), rd = dir ? clamp(0.8 + ang * 0.5, 0.9, 1.8) : 0;
+  tw = { t: 0, rot: !!dir, y0: yaw, dy, p0: pitch, dp, rd, z0: zoom, z1: zoomTo, zs: 0, zd: dir ? rd : 1.1, pd: dir ? rd : 1.1, c0, m0: markT };
+  const swap = subMove && subMove.fresh && subMove.plan === 'swap' ? subMove : null;
+  if (subMove && subMove.fresh) subMove.tw = tw;   // the subgenre row started moving in this same breath: let it keep step with the sphere
+  // ...and so do the lines: drawn as their genre's row unfolds, untraced as it folds away
+  sel.forEach(s => { if (s.la && s.la.fresh) { s.la.tw = tw; if (swap && swap.want === s.f) s.la.half = 'second'; } });
+  leaving.forEach(L => { if (L.la.fresh) { L.la.tw = tw; if (swap && swap.prev === L.f) L.la.half = 'first'; } });
+}
+// After the picks change: face the side where most of the highlighted songs sit and move in; with none left, go back out.
+function reframe(c0) {
+  if (sel.length) { const c = [0, 0, 0]; SONGS.forEach((_, i) => { if (sel.some(s => matches(i, s))) { c[0] += P[i][0]; c[1] += P[i][1]; c[2] += P[i][2]; } }); go(Math.hypot(c[0], c[1], c[2]) > 0.05 ? c : null, Z_GENRE, c0); }
+  else if (active >= 0) go(P[active], Z_SONG, c0);
+  else go(null, 1, c0);
+}
+// Pick a family (tag null) or one of its tags. A family that is already picked whole is removed; one narrowed to a tag
+// widens back to the whole family. A picked tag clicked again also widens back; a different tag replaces it.
+// Lines of a pick that was just removed: they untrace (last line first, each one back toward its start) instead of vanishing.
+let leaving = [];
+// Each pick carries lp, how much of its lines is drawn (0 to 1), and la, the move taking it there. The move keeps step with the sphere's
+// own move when they start together; when the pick's subgenre row is the one folding away or unfolding during a swap, the lines keep to that half of the move.
+const lineMove = (from, to) => ({ from, to, c: 0, tw: null, fresh: true, dur: 1.1, half: 'full' });
+let lastTw = null, lastC = 0;   // the sphere's move and how far along it is, as of this frame
+function stepLines(dt) { const adv = a => { a.fresh = false; if (a.tw && a.tw === lastTw) a.c = lastC; else { a.tw = null; a.c = Math.min(1, a.c + dt / a.dur); }
+    const u = a.half === 'second' ? clamp(2 * a.c - 1, 0, 1) : a.half === 'first' ? clamp(2 * a.c, 0, 1) : a.c; return a.from + (a.to - a.from) * u; };
+  sel.forEach(s => { if (s.la) { s.lp = adv(s.la); if (s.la.c >= 1) s.la = null; } });
+  leaving = leaving.filter(L => { L.lp = adv(L.la); return L.la.c < 1 && L.lp > 0; }); }
+function retire(s, slot) { if (reduce) return; if (s.lp > 0) leaving.push({ arcs: arcsOf(s), slot, f: s.f, lp: s.lp, la: lineMove(s.lp, 0) }); }
+function choose(f, tag) { const c0 = [cx, cy, baseR], k = sel.findIndex(s => s.f === f);
+  const fresh = from => reduce ? { lp: 1, la: null } : { lp: from, la: lineMove(from, 1) };   // lines draw themselves from here as the move plays out
+  if (k < 0) { const pick = { f, tag }, back = leaving.findIndex(L => L.arcs === arcsOf(pick)); let at = 0;
+    if (back >= 0) { at = leaving[back].lp; leaving.splice(back, 1); }   // picked again mid-untrace: carry on drawing from where the lines are
+    Object.assign(pick, fresh(at));
+    sel.push(pick); if (sel.length > 2) retire(sel.shift(), 0); }
+  else if (tag == null) { if (sel[k].tag != null) { sel[k].tag = null; Object.assign(sel[k], fresh(0)); } else { retire(sel[k], k); sel.splice(k, 1); } }
+  else { sel[k].tag = sel[k].tag === tag ? null : tag; Object.assign(sel[k], fresh(0)); }
+  focus = sel.some(s => s.f === f) ? f : (sel.length ? sel[sel.length - 1].f : null);
+  allOpen = false;
+  render(); reframe(c0); }
+// Selecting a song (its dot, or its name in the list or on the sphere): the sphere stops, turns to face it, moves in, and its dot grows.
+function focusSong(i) { const c0 = [cx, cy, baseR]; if (i !== active) grow = 0; active = i; render(); go(P[i], Z_SONG, c0); if (reduce) grow = 1;
+  const li = pb.querySelector('li.on'); if (li) li.scrollIntoView({ block: 'nearest' }); }
+
+// ---- genre bar: families across the top, the focused family's subgenres in one row under it, and All for every tag
+const nav = $('nav'), mains = $('mains'), subs = $('subs'), allBtn = $('all-btn'), drop = $('drop'), panel = $('panel'), pb = $('pb');
+const slotOfPick = (f, tag) => sel.findIndex(s => s.f === f && s.tag === tag);
+mains.innerHTML = FAMS.map((f, k) => `<button class="cell" type="button" data-f="${k}" aria-pressed="false">${esc(f.name)}</button>`).join('');
+mains.addEventListener('scroll', () => { mains.scrollTop = 0; });
+mains.addEventListener('click', e => { const b = e.target.closest('.cell'); if (!b) return; const f = +b.dataset.f;
+  if (sel.some(s => s.f === f) && focus !== f) { focus = f; allOpen = false; render(); return; }   // a picked family that is not showing its subgenres: show them
+  choose(f, null); });
+subs.addEventListener('click', e => { const b = e.target.closest('.sub'); if (b) choose(+b.dataset.f, +b.dataset.t); });
+allBtn.addEventListener('click', () => { allOpen = !allOpen; render(); });
+drop.addEventListener('click', e => { const b = e.target.closest('.opt'); if (!b) return; choose(+b.dataset.f, b.dataset.t === '' ? null : +b.dataset.t); });
+document.addEventListener('pointerdown', e => { if (allOpen && !e.target.closest('.nav')) { allOpen = false; render(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && allOpen) { allOpen = false; render(); allBtn.focus(); } });
+$('close').addEventListener('click', () => { const c0 = [cx, cy, baseR]; sel.forEach((s, k) => retire(s, k)); sel = []; active = -1; focus = null; allOpen = false; render(); go(null, 1, c0); });
+// The subgenre row. Its boxes are revealed from subR: each has its own stretch of the 0-to-1 run, so they go one after another, and the same run backwards folds them away last box first.
+function buildSubs(f) { const pk = sel.find(s => s.f === f);
+  subs.innerHTML = FAMS[f].tags.map(t => `<button class="sub" type="button" data-f="${f}" data-t="${t}" aria-pressed="${!!pk && pk.tag === t}"${pk && pk.tag === t ? ' data-on' : ''}>${esc(TAGS[t])}</button>`).join('');
+  subs.hidden = false; subs.dataset.f = f; subKey = ''; }
+function clearSubs() { subs.hidden = true; subs.innerHTML = ''; subs.dataset.f = ''; subKey = ''; }
+function placeSubs() { const cells = subs.children, n = cells.length, key = n + '|' + subR.toFixed(4); if (!n || key === subKey) return; subKey = key;
+  const w = n > 1 ? Math.min(1, Math.max(0.25, 2.5 / n)) : 1;
+  for (let i = 0; i < n; i++) { const t = clamp((subR - (n > 1 ? i / (n - 1) * (1 - w) : 0)) / w, 0, 1), e = 1 - Math.pow(1 - t, 2);
+    cells[i].style.clipPath = e >= 1 ? '' : 'inset(0 0 ' + ((1 - e) * 100).toFixed(2) + '% 0)'; cells[i].style.pointerEvents = e >= 1 ? '' : 'none'; } }
+// One step of the row's move. While the sphere is making the move that started with it, the row takes its progress from the sphere (set in the frame loop); otherwise it runs on its own clock.
+function stepSubs(dt) { const m = subMove; if (!m) return; m.fresh = false;
+  if (!m.tw || m.tw !== tw) { if (m.tw) m.tw = null; m.p = Math.min(1, m.p + dt / m.dur); }
+  const q = m.p;
+  if (m.plan === 'in') subR = m.from + (1 - m.from) * q;
+  else if (m.plan === 'out') subR = m.from * (1 - q);
+  else if (q < 0.5) subR = m.from * (1 - 2 * q);
+  else { if (!m.swapped) { m.swapped = true; buildSubs(m.want); resize(); } subR = 2 * q - 1; }
+  if (q >= 1) { subMove = null; if (m.plan === 'out') { clearSubs(); subR = 0; } else subR = 1; renderBar(); resize(); }
+  placeSubs(); }
+function renderBar() {
+  mains.querySelectorAll('.cell').forEach(b => { const f = +b.dataset.f, on = sel.some(s => s.f === f);
+    b.toggleAttribute('data-on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  // families that do not fit wrap out of sight (All still lists them); close the bar up around the ones that show
+  mains.style.width = ''; let right = 0;
+  const m0 = mains.getBoundingClientRect().left;   // measured in fractions of a pixel, so the last family and All overlap by exactly one line
+  mains.querySelectorAll('.cell').forEach(b => { const off = b.offsetTop > 2; b.tabIndex = off ? -1 : 0; b.setAttribute('aria-hidden', off ? 'true' : 'false'); if (!off) right = Math.max(right, b.getBoundingClientRect().right - m0); });
+  mains.style.width = right + 'px'; mains.scrollTop = 0;
+  const pick = sel.find(s => s.f === focus), want = pick ? focus : null, shown = subs.dataset.f ? +subs.dataset.f : null;
+  if (reduce) { subMove = null; if (want === null) { clearSubs(); subR = 0; } else { buildSubs(want); subR = 1; } }
+  else if (subMove && subMove.want === want) { if (shown === want && want !== null) buildSubs(want); }   // already heading there: only refresh which box is pressed
+  else if (!subMove && want === shown) { if (want !== null) { buildSubs(want); subR = 1; } }               // nothing to move: refresh which box is pressed
+  else {   // start a move from wherever the row is now: unfold it, fold it away, or fold it away and unfold the next family's
+    let plan = want === null ? 'out' : shown === null || shown === want ? 'in' : 'swap';
+    if (shown === null) { buildSubs(want); subR = 0; }
+    subMove = { want, prev: shown, plan, from: subR, p: 0, tw: null, fresh: true, dur: 0.9, swapped: false }; }
+  placeSubs();
+  allBtn.setAttribute('aria-expanded', allOpen ? 'true' : 'false');
+  drop.hidden = !allOpen;
+  if (allOpen) drop.innerHTML = '<div class="cols">' + FAMS.map((f, k) => { const p = sel.find(s => s.f === k);
+    return `<div class="fam"><button class="opt head" type="button" data-f="${k}" data-t="" aria-pressed="${!!p}"${p ? ' data-on' : ''}>${esc(f.name)}</button>` + f.tags.map(t => `<button class="opt" type="button" data-f="${k}" data-t="${t}" aria-pressed="${!!p && p.tag === t}"${p && p.tag === t ? ' data-on' : ''}>${esc(TAGS[t])}</button>`).join('') + '</div>'; }).join('') + '</div>';
+}
+
+// ---- panel
+const pad = n => String(n).padStart(2, '0');
+const href = s => 'https://tidal.com/track/' + s.id;
+// Only Tidal has an exact track link so far; Spotify and Apple Music open a search for the song until their links are matched.
+const SERVICES = [
+  { key: 'spotify', name: 'Spotify', url: s => 'https://open.spotify.com/search/' + encodeURIComponent(s.t + ' ' + s.a) },
+  { key: 'apple', name: 'Apple Music', url: s => 'https://music.apple.com/us/search?term=' + encodeURIComponent(s.t + ' ' + s.a) },
+  { key: 'tidal', name: 'Tidal', url: href } ];
+let service = null;   // the listener's own service, remembered in this browser only
+try { const k = localStorage.getItem('genre.service'); service = SERVICES.find(v => v.key === k) || null; } catch (e) {}
+function setService(v) { service = v; try { if (v) localStorage.setItem('genre.service', v.key); else localStorage.removeItem('genre.service'); } catch (e) {} }
+const byTitle = (a, b) => SONGS[a].t.localeCompare(SONGS[b].t, 'en', { sensitivity: 'base' });
+// The panel slides in from the edge it sits on (right; bottom on phones) and leaves the same way, while the sphere gives up or takes
+// back the room. A negative margin does both at once: the panel moves and its share of the page changes with it.
+// It travels with the sphere's own move (markT, the same 0-to-1 progress the wordmark uses), so the turn and zoom are never rushed.
+// The menu holds the width it has beside an open panel for the whole move, so its boxes never re-wrap while things are sliding.
+let panelOpen = false, panelKey = '';
+const mqBelow = matchMedia('(max-width:760px)');
+function placePanel() {
+  if (!panelOpen && markT <= 0) {   // fully away: hide it, and let the menu take the full width again once the subgenre row has rolled back
+    if (!panel.hidden) { panel.hidden = true; panel.style.marginRight = panel.style.marginBottom = ''; panelKey = ''; renderBar(); resize(); }
+    if (nav.style.marginRight && !subMove) { nav.style.marginRight = ''; renderBar(); resize(); }
+    return; }
+  const below = mqBelow.matches, size = below ? panel.offsetHeight : panel.offsetWidth, off = Math.round((1 - markT) * size * 100) / 100, key = below + '|' + off;
+  if (key === panelKey) return; panelKey = key;
+  panel.style.marginRight = below ? '' : -off + 'px'; panel.style.marginBottom = below ? -off + 'px' : ''; nav.style.marginRight = below ? '' : off + 'px'; }
+function render() {
+  renderBar();
+  const open = sel.length > 0 || active >= 0;
+  panelOpen = open;
+  if (!open) { placePanel(); resize(); return; }
+  panel.hidden = false;
+  const lists = sel.map(s => songsOf(s).sort(byTitle));
+  const union = new Set(lists.flat()), both = lists.length === 2 ? lists[0].filter(i => lists[1].includes(i)).length : 0;
+  $('ph-title').textContent = sel.length ? sel.map(label).join(' + ') : 'Selected song';
+  $('ph-sub').textContent = sel.length ? union.size + ' songs' + (both ? ', ' + both + ' in both' : '') : '';
+  let h = '';
+  if (active >= 0) { const s = SONGS[active];
+    h += `<div class="card"><span class="ctitle">${esc(s.t)}</span><span class="cartist">${esc(s.a)}</span>` + (service
+      ? `<div class="acts"><a class="open" href="${esc(service.url(s))}" aria-label="Open ${esc(s.t)} in ${service.name}">Open <span aria-hidden="true">&#8599;</span></a><span class="now">${service.name}<button class="chg" type="button" aria-label="Change streaming service, now ${service.name}">Change</button></span></div>`
+      : `<span class="lbl">Open in</span><div class="svc">${SERVICES.map(v => `<a href="${esc(v.url(s))}" data-svc="${v.key}" aria-label="Open ${esc(s.t)} in ${v.name}" title="${v.name}"><span class="ico ico-${v.key}" aria-hidden="true"></span></a>`).join('')}</div>`);
+    h += s.g.length ? `<span class="lbl">Show every song in</span><div class="tags">${s.g.map(t => { const k = slotOfPick(tagFam[t], t); return `<button class="tag" type="button" data-t="${t}" aria-pressed="${k >= 0}"${k >= 0 ? ` data-slot="${k}"` : ''}>${esc(nice(TAGS[t]))}</button>`; }).join('')}</div>` : `<span class="lbl">No genre tags yet</span>`;
+    h += '</div>'; }
+  sel.forEach((s, slot) => {
+    h += `<div class="sec" data-slot="${slot}">${esc(label(s))}</div><ol class="rows">`;
+    lists[slot].forEach((i, k) => { const x = SONGS[i]; h += `<li data-i="${i}"${i === active ? ' class="on"' : ''}><button class="pick" type="button" aria-label="Show ${esc(x.t)} on the sphere"><span class="n">${pad(k + 1)}</span><span class="t"><span class="title">${esc(x.t)}</span><span class="artist">${esc(x.a)}</span></span></button>` + (service ? `<a class="go" href="${esc(service.url(x))}" aria-label="Open ${esc(x.t)} in ${service.name}"><span aria-hidden="true">&#8599;</span></a>` : '') + `</li>`; });
+    h += '</ol>';
+  });
+  pb.innerHTML = h;
+  panelKey = ''; placePanel();   // after the list is in, so a bottom sheet knows its height
+  resize();
+}
+const rowOf = e => { const li = e.target.closest && e.target.closest('li[data-i]'); return li ? +li.dataset.i : -1; };
+pb.addEventListener('click', e => {
+  const sv = e.target.closest('.svc a'); if (sv) { const v = SERVICES.find(x => x.key === sv.dataset.svc); setTimeout(() => { setService(v); render(); }, 60); return; }   // the link opens the song; then the card settles on that service
+  if (e.target.closest('.chg')) { setService(null); render(); return; }
+  const t = e.target.closest('.tag'); if (t) { choose(tagFam[+t.dataset.t], +t.dataset.t); return; } if (e.target.closest('.pick')) focusSong(rowOf(e)); });
+pb.addEventListener('pointerover', e => { rowHover = rowOf(e); });
+pb.addEventListener('pointerleave', () => { rowHover = -1; });
+pb.addEventListener('focusin', e => { rowHover = rowOf(e); });
+pb.addEventListener('focusout', () => { rowHover = -1; });
+
+const canvasFont = '"LT Superior", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif';   // the names on the sphere
+// ---- canvas
+const cv = $('c'), ctx = cv.getContext('2d'), stage = $('stage');
+function colors() { const s = getComputedStyle(document.documentElement); const g = n => s.getPropertyValue(n).trim(); C = { bg: g('--bg'), ink: g('--ink'), muted: g('--muted'), line: g('--line'), pop: g('--pop') };
+  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(C.pop); C.popRGB = m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : [181, 239, 157]; }
+// Place the wordmark from the sphere at rest: size and gap are blended between the resting and right-menu-open states by markT. Never pushed off the bottom.
+function placeMark() { const key = markT.toFixed(4) + '|' + W + '|' + H + '|' + cyT + '|' + baseRT + '|' + innerWidth; if (key === markKey) return; markKey = key;
+  const a = MARK.rest, b = MARK.open, size = a.size + (b.size - a.size) * markT, dist = a.dist + (b.dist - a.dist) * markT, mh = 0.74 * clamp(0.06 * innerWidth, 36, 72) * size;
+  const mk = $('mark'); mk.style.setProperty('--gs', size); mk.style.bottom = 'auto'; mk.style.top = clamp(cyT + baseRT * (1 + dist), 0, Math.max(0, H - mh - 6)) + 'px';
+  const r = stage.getBoundingClientRect(), m = mk.getBoundingClientRect(), pad = 4; markBox = [m.left - r.left - pad, m.top - r.top - pad, m.width + pad * 2, m.height + pad * 2]; }
+function resize() { const r = stage.getBoundingClientRect(); W = Math.max(50, r.width); H = Math.max(50, r.height); dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = Math.round(W * dpr), h = Math.round(H * dpr), sized = cv.width !== w || cv.height !== h; if (sized) { cv.width = w; cv.height = h; }
+  const a = $('app').getBoundingClientRect();   // size from the whole page, so opening or closing the panel never resizes the sphere
+  baseRT = Math.max(60, Math.min(a.width, a.height) * 0.38); cxT = W / 2; cyT = H * 0.48;
+  if (!laid) { cx = cxT; cy = cyT; baseR = baseRT; laid = true; }
+  markKey = ''; placeMark();
+  navBoxes = [...nav.querySelectorAll('.bar, .subs:not([hidden])')].map(el => { const b = el.getBoundingClientRect(); return [b.left - r.left, b.top - r.top, b.width, b.height]; });
+  if (sized && last) draw(); }   // the stage changes size on every frame of the panel's slide: redraw at once so an emptied canvas is never shown
+new ResizeObserver(resize).observe(stage);
+
+let cY = 1, sY = 0, cP = 1, sP = 0;
+const rot = v => { const x = v[0]*cY + v[2]*sY, z1 = -v[0]*sY + v[2]*cY; return [x, v[1]*cP - z1*sP, v[1]*sP + z1*cP]; };
+function poly(pts3, color, aF, aB, width) {
+  const pts = pts3.map(v => { const q = rot(v); return [cx + R*q[0], cy - R*q[1], q[2]]; });
+  ctx.strokeStyle = color; ctx.lineWidth = width;
+  for (const side of [0, 1]) { const a = side ? aF : aB; if (a <= 0) continue; ctx.globalAlpha = a; ctx.beginPath(); let pen = false;
+    for (let k = 1; k < pts.length; k++) { const f = (pts[k-1][2] + pts[k][2]) / 2 >= 0 ? 1 : 0;
+      if (f === side) { if (!pen) { ctx.moveTo(pts[k-1][0], pts[k-1][1]); pen = true; } ctx.lineTo(pts[k][0], pts[k][1]); } else pen = false; }
+    ctx.stroke(); }
+  ctx.globalAlpha = 1;
+}
+// the first part of a line, up to fraction t of its length
+function partOf(a, t) { const x = t * (a.length - 1), i = Math.floor(x), f = x - i, out = a.slice(0, i + 1);
+  if (f > 0 && i + 1 < a.length) { const u = a[i], v = a[i + 1]; out.push([u[0] + (v[0] - u[0]) * f, u[1] + (v[1] - u[1]) * f, u[2] + (v[2] - u[2]) * f]); }
+  return out; }
+const GRID = [];
+for (const y0 of [-0.6, 0, 0.6]) { const r = Math.sqrt(1 - y0*y0), c = []; for (let k = 0; k <= 64; k++) { const t = k / 64 * Math.PI * 2; c.push([Math.cos(t)*r, y0, Math.sin(t)*r]); } GRID.push(c); }
+for (let m = 0; m < 4; m++) { const ph = m * Math.PI / 4, c = []; for (let k = 0; k <= 64; k++) { const t = k / 64 * Math.PI * 2; c.push([Math.cos(t)*Math.cos(ph), Math.sin(t), Math.cos(t)*Math.sin(ph)]); } GRID.push(c); }
+
+let Q = [];
+function draw() {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  cY = Math.cos(yaw); sY = Math.sin(yaw); cP = Math.cos(pitch); sP = Math.sin(pitch);
+  R = baseR * zoom;
+  const k = clamp(baseR / 290, 0.7, 1.25) * (1 + (zoom - 1) * 0.3), base = 4.3 * k, big = 14 * k;
+  ctx.strokeStyle = C.line; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+  GRID.forEach(c => poly(c, C.line, 0.9, 0.45, 1));
+  // f runs 0..1 from the far side to the near side, so dots fade and shrink gradually as they turn away
+  Q = P.map((v, i) => { const q = rot(v), e = grow * grow * (3 - 2 * grow), f = sm(-0.35, 0.35, q[2]); return { i, x: cx + R*q[0], y: cy - R*q[1], z: q[2], f, r: i === active ? base + (big - base) * e : base * (0.78 + 0.22 * f) }; });
+  const any = sel.length > 0;
+  const mask = SONGS.map((_, i) => (sel[0] && matches(i, sel[0]) ? 1 : 0) | (sel[1] && matches(i, sel[1]) ? 2 : 0));   // 1 first pick, 2 second, 3 both
+  REST.forEach(a => any ? poly(a, C.ink, 0.07, 0.02, 1) : poly(a, C.ink, 0.34, 0.08, 1));
+  // first pick: a Pop line with a Slate edge so it reads on the grey; second pick: a plain Slate line
+  // Each line is drawn from one song to the next, and the lines start one after another, over about a second and a half.
+  const strokeSet = (arcs, slot, p) => { const n = arcs.length;
+    arcs.forEach((full, k) => { let t = p >= 1 ? 1 : clamp((p - (k / n) * 0.62) / 0.38, 0, 1); if (t <= 0) return; t = 1 - Math.pow(1 - t, 2);
+      const a = t >= 1 ? full : partOf(full, t);
+      if (slot) poly(a, C.ink, 0.85, 0.2, 1.4); else { poly(a, C.ink, 0.9, 0.22, 3.4); poly(a, C.pop, 1, 0.3, 1.8); } }); };
+  leaving.forEach(L => strokeSet(L.arcs, L.slot, L.lp));
+  sel.forEach((s, slot) => strokeSet(arcsOf(s), slot, reduce ? 1 : s.lp));
+  const order = Q.slice().sort((a, b) => a.z - b.z);
+  order.forEach(n => { if (n.i === active) return; const m = mask[n.i], f = n.f;
+    ctx.beginPath(); ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+    if (!any) { ctx.globalAlpha = 0.16 + 0.76 * f; ctx.fillStyle = C.ink; ctx.fill(); }
+    else if (m === 2) { ctx.globalAlpha = 0.3 + 0.7 * f; ctx.fillStyle = C.ink; ctx.fill(); }
+    else if (m) { ctx.globalAlpha = 0.3 + 0.7 * f; ctx.fillStyle = C.pop; ctx.fill(); ctx.strokeStyle = C.ink; ctx.lineWidth = m === 3 ? 3.2 : 1.3; ctx.stroke(); }   // in both picks: Pop with a heavy Slate ring
+    else { ctx.globalAlpha = 1; ctx.fillStyle = C.bg; ctx.fill(); ctx.globalAlpha = 0.14 + 0.36 * f; ctx.strokeStyle = C.muted; ctx.lineWidth = 1; ctx.stroke(); }
+    ctx.globalAlpha = 1; });
+  [rowHover, hover].forEach(i => { if (i < 0 || i === active) return; const n = Q[i]; ctx.beginPath(); ctx.arc(n.x, n.y, n.r + 4.5, 0, Math.PI * 2); ctx.strokeStyle = C.ink; ctx.lineWidth = 1.6; ctx.globalAlpha = 0.55 + 0.45 * n.f; ctx.stroke(); ctx.globalAlpha = 1; });
+  // the selected song: a large green dot with a fixed ring around it, and no motion
+  if (active >= 0) { const n = Q[active]; ctx.globalAlpha = 0.4 + 0.6 * n.f; ctx.beginPath(); ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2); ctx.fillStyle = C.pop; ctx.fill(); ctx.strokeStyle = C.ink; ctx.lineWidth = 1.3; ctx.stroke();
+    ctx.beginPath(); ctx.arc(n.x, n.y, n.r + 5.5, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1; }
+  // names: none while the sphere drifts. A hovered or selected song shows its name, and a pick shows the names of all its songs
+  // (fainter on the far side). Names that would overlap are skipped, and one that is showing keeps its place.
+  ctx.font = '600 12px ' + canvasFont; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  const forced = [active, hover, rowHover].filter((i, n, a) => i >= 0 && a.indexOf(i) === n);
+  const geom = (n, force) => { const s = SONGS[n.i]; let text = force ? s.t + ' · ' + s.a : s.t; const max = force ? 54 : 30; if (text.length > max) text = text.slice(0, max - 1) + '…';
+    const w = ctx.measureText(text).width; let x = n.x + n.r + 8; const y = n.y; if (x + w > W - 8) x = n.x - n.r - 8 - w; if (x < 8) x = 8;
+    return { text, x, y, box: [x - 4, y - 9, w + 8, 18] }; };
+  const hits = (a, b) => a[0] < b[0] + b[2] && a[0] + a[2] > b[0] && a[1] < b[1] + b[3] && a[1] + a[3] > b[1];
+  const navBox = [0, 0, W, nav.offsetHeight + 6];   // song names keep clear of the menu and the wordmark
+  const boxes = [navBox, markBox], now = new Uint8Array(N), G = {};
+  const inView = n => n.x > -6 && n.x < W + 6 && n.y > -6 && n.y < H + 6;   // no name for a dot that has moved off the stage
+  forced.forEach(i => { if (!inView(Q[i])) return; G[i] = geom(Q[i], true); boxes.push(G[i].box); now[i] = 1; });
+  if (any) Q.filter(n => mask[n.i] && !now[n.i] && inView(n)).sort((a, b) => (placed[b.i] - placed[a.i]) || (b.z - a.z)).forEach(n => { const g = geom(n, false); if (boxes.some(b => hits(g.box, b))) return; G[n.i] = g; boxes.push(g.box); now[n.i] = 1; });
+  const ease = reduce ? 1 : 1 - Math.exp(-DT * 7);
+  labelHits = [];
+  for (let i = 0; i < N; i++) { placed[i] = now[i]; const goal = now[i] ? (forced.includes(i) ? 1 : 0.28 + 0.72 * Q[i].f) : 0; lab[i] += (goal - lab[i]) * ease; if (lab[i] < 0.02) continue;
+    const g = G[i] || geom(Q[i], false); if (now[i]) labelHits.push([i, g.box]);
+    ctx.globalAlpha = lab[i]; ctx.strokeStyle = C.bg; ctx.lineWidth = 4; ctx.strokeText(g.text, g.x, g.y); ctx.fillStyle = C.ink; ctx.fillText(g.text, g.x, g.y); }
+  ctx.globalAlpha = 1;
+  // Thin the sphere, with a soft edge, where it passes behind the menu. (The wordmark simply sits on top of it.)
+  ctx.save(); ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = '#000'; ctx.shadowColor = '#000';
+  ctx.shadowBlur = 12 * dpr; ctx.globalAlpha = 0.5; navBoxes.forEach(b => ctx.fillRect(b[0], b[1], b[2], b[3]));
+  ctx.restore();
+}
+
+// ---- pointer: drag to turn, click a dot or a name to select it
+let dragging = false, moved = 0, lx = 0, ly = 0;
+function hit(e) { const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; let best = -1, bd = 1e9;
+  Q.forEach(n => { if (n.z < 0) return; const d = Math.hypot(n.x - x, n.y - y); if (d < Math.max(n.r + 6, 13) && d < bd) { bd = d; best = n.i; } });
+  if (best < 0) for (const [i, b] of labelHits) if (x >= b[0] && x <= b[0] + b[2] && y >= b[1] && y <= b[1] + b[3]) { best = i; break; }
+  return best; }
+cv.addEventListener('pointerdown', e => { dragging = true; moved = 0; lx = e.clientX; ly = e.clientY; vy = vp = 0; cv.setPointerCapture(e.pointerId); cv.classList.add('grabbing'); });
+cv.addEventListener('pointermove', e => { if (dragging) { const dx = e.clientX - lx, dy = e.clientY - ly; lx = e.clientX; ly = e.clientY; moved += Math.abs(dx) + Math.abs(dy); if (moved >= 6) { if (tw) tw.rot = false; vy = dx * 0.006 / zoom; vp = dy * 0.006 / zoom; yaw += vy; pitch = clamp(pitch + vp, -1.5, 1.5); hover = -1; } } else { hover = hit(e); cv.classList.toggle('point', hover >= 0); } });
+cv.addEventListener('pointerup', e => { if (!dragging) return; dragging = false; cv.classList.remove('grabbing'); if (moved < 6) { vy = vp = 0; const i = hit(e); if (i >= 0) focusSong(i); } });
+cv.addEventListener('pointercancel', () => { dragging = false; cv.classList.remove('grabbing'); });
+cv.addEventListener('pointerleave', () => { if (!dragging) { hover = -1; cv.classList.remove('point'); } });
+
+let last = 0;
+function frame(ts) { const dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts; DT = dt; NOW = ts / 1000;
+  if (active >= 0 && grow < 1) grow = Math.min(1, grow + dt / 1.2);
+  // drift: full speed at rest, slow while a dot or row is hovered, none once a song or genre is chosen
+  const goal = (reduce || active >= 0 || sel.length) ? 0 : (hover >= 0 || rowHover >= 0) ? DRIFT_HOVER : DRIFT;
+  spd += (goal - spd) * (1 - Math.exp(-dt * 4));
+  const turning = tw && tw.rot;
+  if (tw) { tw.t += dt;
+    if (tw.rot && !dragging) { const a = io(clamp(tw.t / tw.rd, 0, 1)); yaw = tw.y0 + tw.dy * a; pitch = tw.p0 + tw.dp * a; }
+    zoom = tw.z0 + (tw.z1 - tw.z0) * io(clamp((tw.t - tw.zs) / tw.zd, 0, 1));
+    const c = io(clamp(tw.t / tw.pd, 0, 1)); cx = tw.c0[0] + (cxT - tw.c0[0]) * c; cy = tw.c0[1] + (cyT - tw.c0[1]) * c; baseR = tw.c0[2] + (baseRT - tw.c0[2]) * c;
+    markT = tw.m0 + ((panelOpen ? 1 : 0) - tw.m0) * c; if (subMove && subMove.tw === tw) subMove.p = c; lastTw = tw; lastC = c;   // the wordmark makes its change over the same stretch, with the same easing, as the sphere
+    if (tw.t >= Math.max(tw.rd, tw.zs + tw.zd, tw.pd)) tw = null; }
+  else { const k = reduce ? 1 : 1 - Math.exp(-dt * 8); cx += (cxT - cx) * k; cy += (cyT - cy) * k; baseR += (baseRT - baseR) * k; const mg = panelOpen ? 1 : 0; markT = Math.abs(mg - markT) < 0.001 ? mg : markT + (mg - markT) * k; }
+  if (!dragging && !turning) { yaw += vy; pitch = clamp(pitch + vp, -1.5, 1.5); vy *= 0.92; vp *= 0.92; yaw += spd * dt; }
+  stepSubs(dt); stepLines(dt); placePanel(); placeMark(); draw(); requestAnimationFrame(frame); }
+colors(); resize(); render(); requestAnimationFrame(frame);
+window.addEventListener('resize', renderBar);
+window.__sphere = { choose, focusSong, state: () => ({ yaw, pitch, zoom, cx, tw: !!tw, sel: JSON.stringify(sel.map(s => ({ f: s.f, tag: s.tag, lines: +s.lp.toFixed(3) }))), leaving: leaving.map(L => +L.lp.toFixed(3)) }) };
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,171 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-10T21:27:48Z"
+ },
+ "title": "GENRE layout sketches: menus lead, sphere accompanies",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "A · Three columns",
+   "expand": "fill"
+  },
+  "Door.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "B · Genres as the front door",
+   "expand": "fill"
+  },
+  "Shelf.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "C · Sphere with a shelf",
+   "expand": "fill"
+  },
+  "Dome.dc.html": {
+   "x": 0,
+   "y": 1300,
+   "w": 1440,
+   "h": 900,
+   "title": "D · Front door, list above the sphere",
+   "expand": "fill"
+  },
+  "Horizon.dc.html": {
+   "x": 1520,
+   "y": 1300,
+   "w": 1440,
+   "h": 900,
+   "title": "E · Front door, genres on the horizon",
+   "expand": "fill"
+  },
+  "Quiet.dc.html": {
+   "x": 0,
+   "y": 2600,
+   "w": 1440,
+   "h": 900,
+   "title": "F · One quiet line",
+   "expand": "fill"
+  },
+  "Type.dc.html": {
+   "x": 1520,
+   "y": 2600,
+   "w": 1440,
+   "h": 900,
+   "title": "G · Size is the count",
+   "expand": "fill"
+  },
+  "Strip.dc.html": {
+   "x": 0,
+   "y": 3900,
+   "w": 1440,
+   "h": 843,
+   "title": "H · Strip: wider taste, longer strip",
+   "expand": "fill"
+  },
+  "Fan.dc.html": {
+   "x": 1520,
+   "y": 3900,
+   "w": 1440,
+   "h": 500,
+   "title": "I · Fan: wider taste, wider fan",
+   "expand": "fill"
+  },
+  "Tiles.dc.html": {
+   "x": 3040,
+   "y": 3900,
+   "w": 1440,
+   "h": 488,
+   "title": "J · Tiles: wider taste, fuller card",
+   "expand": "fill"
+  },
+  "Ridges.dc.html": {
+   "x": 0,
+   "y": 5200,
+   "w": 1440,
+   "h": 726,
+   "title": "K · Ridges",
+   "expand": "fill"
+  },
+  "Line.dc.html": {
+   "x": 1520,
+   "y": 5200,
+   "w": 1440,
+   "h": 726,
+   "title": "L · One line",
+   "expand": "fill"
+  },
+  "Seeds.dc.html": {
+   "x": 3040,
+   "y": 5200,
+   "w": 1440,
+   "h": 767,
+   "title": "M · Seeds",
+   "expand": "fill"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Door.dc.html",
+  "Shelf.dc.html",
+  "Dome.dc.html",
+  "Horizon.dc.html",
+  "Quiet.dc.html",
+  "Type.dc.html",
+  "Strip.dc.html",
+  "Fan.dc.html",
+  "Tiles.dc.html",
+  "Ridges.dc.html",
+  "Line.dc.html",
+  "Seeds.dc.html"
+ ],
+ "notes": {
+  "t1": {
+   "x": 0,
+   "y": -300,
+   "text": "GENRE: three ways the music menus could lead",
+   "kind": "title1",
+   "maxW": 4480
+  },
+  "t2": {
+   "x": 0,
+   "y": 1000,
+   "text": "Front door, with the sphere rising from the bottom",
+   "kind": "title1",
+   "maxW": 2960
+  },
+  "t3": {
+   "x": 0,
+   "y": 2300,
+   "text": "Front door, stripped back",
+   "kind": "title1",
+   "maxW": 2960
+  },
+  "t4": {
+   "x": 0,
+   "y": 3600,
+   "text": "No sphere: three ways to picture a wide taste",
+   "kind": "title1",
+   "maxW": 4480
+  },
+  "t5": {
+   "x": 0,
+   "y": 4900,
+   "text": "The mark: three ways a taste becomes a fingerprint",
+   "kind": "title1",
+   "maxW": 4480
+  }
+ },
+ "designSystems": []
+}
